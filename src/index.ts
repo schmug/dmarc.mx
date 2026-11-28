@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/cloudflare";
 import { Hono } from "hono";
+import { getCookie } from "hono/cookie";
 import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { sweepWorkosRetries } from "./account/workos-retry.js";
@@ -26,6 +27,7 @@ import {
   rateLimitMiddleware,
 } from "./security/rate-limit-middleware.js";
 import { scrubSentryEvent } from "./sentry-scrub.js";
+import { authFunnelEvent } from "./shared/auth-funnel.js";
 import { normalizeDomain } from "./shared/domain.js";
 import { parseScoringConfig } from "./shared/scoring-config.js";
 import { renderError } from "./views/html.js";
@@ -240,6 +242,21 @@ app.use("/api/*", cors());
 // Auth routes (public) — login, WorkOS callback, logout
 // Logout is state-changing, so it gets the same Origin/CSRF check as
 // /dashboard/* even though it lives outside that path prefix.
+// Sign-in funnel telemetry, read back from Workers Logs (src/shared/auth-funnel.ts).
+app.use("/auth/*", async (c, next) => {
+  await next();
+  const event = authFunnelEvent({
+    path: c.req.path,
+    status: c.res.status,
+    location: c.res.headers.get("Location"),
+    userAgent: c.req.header("User-Agent") ?? null,
+    referer: c.req.header("Referer") ?? null,
+    prompt: c.req.query("prompt") ?? null,
+    hasStateCookie: Boolean(getCookie(c, "oauth_state")),
+    hasStateQuery: Boolean(c.req.query("state")),
+  });
+  if (event) console.log(JSON.stringify(event));
+});
 app.use("/auth/logout", csrf());
 app.route("/auth", authRoutes);
 
