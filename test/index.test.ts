@@ -764,6 +764,7 @@ describe("SEO routes", () => {
     const body = await res.text();
     expect(body).toContain("User-agent: *");
     expect(body).toContain("Disallow: /api/");
+    expect(body).toContain("Disallow: /auth/");
     expect(body).toContain("Sitemap: https://dmarc.mx/sitemap.xml");
   });
 

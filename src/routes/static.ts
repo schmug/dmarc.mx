@@ -151,13 +151,15 @@ staticRoutes.get("/health", (c) => {
 // logging `/api/check?domain=dmarc.mx` as "Crawled - currently not indexed"
 // noise) and CSV export URLs (each crawl triggers a full live DNS scan; the
 // X-Robots-Tag: noindex on text/csv stops indexing but not crawling, #521),
-// and point to the sitemap. `/*format=csv` uses only Google-supported
-// wildcards and cannot match plain /check?domain=X pages because `=` is
-// rejected by normalizeDomain.
+// sign-in redirects (crawlers following "Log in" links inflate the auth
+// funnel and bounce off WorkOS), and point to the sitemap. `/*format=csv`
+// uses only Google-supported wildcards and cannot match plain /check?domain=X
+// pages because `=` is rejected by normalizeDomain.
 staticRoutes.get("/robots.txt", (c) => {
   const body = `User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /auth/
 Disallow: /*format=csv
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 Sitemap: https://dmarc.mx/sitemap.xml
