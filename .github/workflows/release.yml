@@ -48,7 +48,7 @@ jobs:
 
       - name: Install git-cliff
         if: steps.check.outputs.skip != 'true'
-        uses: taiki-e/install-action@682ce6c3c696a4cd5168a05f98e51aa02b877941 # v2.89.1
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: git-cliff
 
@@ -117,7 +117,7 @@ jobs:
 
       - name: Install cosign (Sigstore)
         if: steps.check.outputs.skip != 'true'
-        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           # Pin the cosign CLI explicitly so the signing binary can't silently
           # drift on a future cosign-installer bump. v3.0.6 is installer
