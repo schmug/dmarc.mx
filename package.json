@@ -38,6 +38,7 @@
   },
   "overrides": {
     "sharp": "$sharp",
-    "undici": "^7.30.1"
+    "undici": "^7.30.1",
+    "ws": "^8.23.0"
   }
 }
