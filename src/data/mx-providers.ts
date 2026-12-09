@@ -50,13 +50,13 @@ const OUTLOOK_DESCRIPTION =
   "*.mail.protection.outlook.com is the Microsoft 365 inbound MX. The record format, the spf.protection.outlook.com include, DKIM selectors, and a free check.";
 
 const GOOGLE_DESCRIPTION =
-  "aspmx.l.google.com plus alt1–alt4 are the Google Workspace MX hosts. Their priorities, the _spf.google.com include, the DKIM selector, and a free domain check.";
+  "Google Workspace receives mail at aspmx.l.google.com and four alt MX hosts. Here's what those hostnames mean, who runs them, and how to spot a Workspace tenant.";
 
 const MIMECAST_DESCRIPTION =
   "A *.mimecast.com MX means Mimecast filters mail before Microsoft 365 or Google. Regional hostnames, the _netblocks SPF include, and a free domain check.";
 
 const PROOFPOINT_DESCRIPTION =
-  'pphosted.com is Proofpoint\'s enterprise gateway; ppe-hosted.com is Proofpoint Essentials. What each means, what a "PPE Hosted Dispatch" bounce is, and a free check.';
+  "Proofpoint runs *.pphosted.com (enterprise) and *.ppe-hosted.com (Essentials/SMB) as MX-front-ends in front of customer mailbox tenants. Here's how to identify each.";
 
 const FASTMAIL_DESCRIPTION =
   "Fastmail receives mail at in1-smtp and in2-smtp.messagingengine.com, not fastmail.com. The SPF include, the fm1–fm3 DKIM selectors, and a free domain check.";
@@ -150,7 +150,7 @@ export const MX_PROVIDERS: readonly MxProvider[] = [
     ],
     parentExamples: ["google.com", "stripe.com", "ycombinator.com"],
     description: GOOGLE_DESCRIPTION,
-    headline: "aspmx.l.google.com: the Google Workspace MX records",
+    headline: "What is aspmx.l.google.com? Google Workspace MX explained",
     intro:
       "An MX record set that lists `aspmx.l.google.com` as the primary plus four `alt[1-4].aspmx.l.google.com` hosts is Google Workspace — the business mail service formerly known as G Suite and, before that, Google Apps. Every Workspace tenant uses the same five hostnames, regardless of which domain they're for.",
     sections: [
@@ -264,7 +264,7 @@ export const MX_PROVIDERS: readonly MxProvider[] = [
     ],
     parentExamples: ["uber.com", "intuit.com"],
     description: PROOFPOINT_DESCRIPTION,
-    headline: "pphosted.com and ppe-hosted.com: Proofpoint's MX hosts",
+    headline: "What is pphosted.com and ppe-hosted.com? Proofpoint MX",
     intro:
       "Two MX hostname families both belong to Proofpoint. `*.pphosted.com` is the enterprise tier — large organisations on Proofpoint's flagship Enterprise Protection product. `*.ppe-hosted.com` is Proofpoint Essentials, the SMB tier sold through partner MSPs. Both are perimeter filtering gateways in front of the customer's real mailbox host.",
     sections: [
