@@ -79,10 +79,15 @@ export function monitorLoginUrl(domain: string): string {
   return `/auth/login?next=/dashboard&prompt=monitor:${encodeURIComponent(domain)}`;
 }
 
+// Says where the Monitor link goes, so the hosted sign-in page is not a surprise.
+export function monitorNextStep(domain: string): string {
+  return `Sign in or create an account, then go straight to your dashboard with ${esc(domain)} ready to add.`;
+}
+
 // Compact prompt near the grade: the full monitor card sits below every
 // protocol section, where most visitors never scroll.
 export function monitorStrip(domain: string): string {
-  return `<p class="monitor-strip">Records drift when vendors or admins change things. <a href="${esc(monitorLoginUrl(domain))}">Monitor ${esc(domain)}</a> and I'll email you when this grade changes &mdash; free, no card.</p>`;
+  return `<p class="monitor-strip">Records drift when vendors or admins change things. <a href="${esc(monitorLoginUrl(domain))}">Monitor ${esc(domain)}</a> and I'll email you when this grade changes &mdash; free, no card. ${monitorNextStep(domain)}</p>`;
 }
 
 export function monitorSnapshotCard(result: ScanResult): string {
@@ -138,6 +143,7 @@ export function monitorSnapshotCard(result: ScanResult): string {
       <a href="${esc(nextUrl)}" class="monitor-cta">Start monitoring</a>
       <span class="monitor-cta-meta">free &middot; no card &middot; MIT open source</span>
     </div>
+    <p class="monitor-next-step">${monitorNextStep(domain)}</p>
     <p class="monitor-pro-note">Watching more than ${FREE_WATCHLIST_CAP} domains? <a href="/pricing">Pro</a> covers ${PRO_WATCHLIST_CAP} with nightly alerts, full history and an API key &mdash; $9/mo.</p>
   </div>
 </section>`;

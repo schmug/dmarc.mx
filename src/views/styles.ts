@@ -644,7 +644,7 @@ h1.domain-name, .domain-name { font-size: 1.5rem; font-weight: 700; margin: 0; }
   font-size: 0.72rem; color: var(--clr-text-faint);
   font-family: 'SF Mono', 'Fira Code', monospace;
 }
-.monitor-pro-note {
+.monitor-pro-note, .monitor-next-step {
   margin: 0;
   font-size: 0.8rem; color: var(--clr-text-faint);
 }
