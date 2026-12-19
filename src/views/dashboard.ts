@@ -1522,10 +1522,7 @@ export function renderAlertsSection(
 }
 
 export type DashboardSortColumn =
-  | "domain"
-  | "grade"
-  | "last_scanned"
-  | "created";
+  "domain" | "grade" | "last_scanned" | "created";
 export type DashboardSortDirection = "asc" | "desc";
 
 export interface DashboardControls {
@@ -2192,12 +2189,7 @@ export function renderExportUpsellPage({ email }: { email: string }): string {
 // unless the request is from localhost.
 
 export type DashboardFixtureName =
-  | "current"
-  | "fire"
-  | "allGreen"
-  | "firstRun"
-  | "free"
-  | "zero";
+  "current" | "fire" | "allGreen" | "firstRun" | "free" | "zero";
 
 export const DASHBOARD_FIXTURE_NAMES: readonly DashboardFixtureName[] = [
   "current",
