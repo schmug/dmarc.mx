@@ -322,10 +322,7 @@ export async function getDomainByIdForUser(
 }
 
 export type AddDkimSelectorResult =
-  | "added"
-  | "duplicate"
-  | "cap_reached"
-  | "not_found";
+  "added" | "duplicate" | "cap_reached" | "not_found";
 
 // Appends a DKIM selector detected from an inbound test email (issue #867) to
 // a user-owned domain's dkim_selectors. Scoped by both id and user_id so one

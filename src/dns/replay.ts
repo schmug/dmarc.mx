@@ -12,8 +12,7 @@ import type { MxRecord, TxtRecord } from "./types.js";
 
 /** A recorded answer: the resolved value, or an error code to replay. */
 export type FixtureAnswer<T> =
-  | { value: T | null }
-  | { error: { code: string; message: string } };
+  { value: T | null } | { error: { code: string; message: string } };
 
 export interface DnsFixture {
   /** Domain the fixture was recorded for. */

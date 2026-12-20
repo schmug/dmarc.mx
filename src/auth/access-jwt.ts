@@ -42,8 +42,7 @@ export type VerifyFailReason =
   | "verify_error";
 
 export type AccessVerifyResult =
-  | { ok: true; payload: JWTPayload }
-  | { ok: false; reason: VerifyFailReason };
+  { ok: true; payload: JWTPayload } | { ok: false; reason: VerifyFailReason };
 
 export interface AccessVerifyOptions {
   aud: string;

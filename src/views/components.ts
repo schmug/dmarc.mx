@@ -39,11 +39,7 @@ export function gradeClass(grade: string): string {
 
 export type CreatureSize = "lg" | "md" | "sm";
 export type CreatureMood =
-  | "celebrating"
-  | "content"
-  | "worried"
-  | "scared"
-  | "panicked";
+  "celebrating" | "content" | "worried" | "scared" | "panicked";
 
 export function generateCreature(
   size: CreatureSize,
