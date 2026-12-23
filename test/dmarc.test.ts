@@ -656,6 +656,24 @@ describe("analyzeDmarc — multiple records", () => {
       ),
     ).toBe(false);
   });
+
+  it.each(["v=DMARC10; p=none", "v=DMARC1FOO"])(
+    "ignores the look-alike entry %s when counting and picking the record (#812)",
+    async (lookAlike) => {
+      mockQueryTxt.mockResolvedValueOnce({
+        entries: [lookAlike, "v=DMARC1; p=reject"],
+        raw: lookAlike,
+      });
+
+      const result = await analyzeDmarc("mydomain.com");
+      expect(result.record).toBe("v=DMARC1; p=reject");
+      expect(
+        result.validations.some((v) =>
+          v.message.includes("Multiple DMARC records"),
+        ),
+      ).toBe(false);
+    },
+  );
 });
 
 describe("analyzeDmarc — duplicate tags (#819)", () => {

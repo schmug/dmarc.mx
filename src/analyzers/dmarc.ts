@@ -200,9 +200,7 @@ export async function analyzeDmarc(
     };
   }
 
-  const dmarcRecords = txt.entries.filter((e) =>
-    e.trimStart().startsWith("v=DMARC1"),
-  );
+  const dmarcRecords = txt.entries.filter(hasExactDmarcVersionTag);
   const dmarcRecord = dmarcRecords[0];
   if (!dmarcRecord) {
     return {
