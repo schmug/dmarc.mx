@@ -1272,7 +1272,9 @@ describe("HTML Cache-Control and X-Robots-Tag", () => {
     const res = await app.request("/alerts/unsubscribe");
     expect(res.status).toBe(400);
     expect(res.headers.get("content-type")).toContain("text/html");
-    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(res.headers.get("Cache-Control")).toBe(
+      "private, no-store, no-transform",
+    );
   });
 
   it("sets private, no-store on a 500 HTML error page", async () => {
@@ -1280,7 +1282,9 @@ describe("HTML Cache-Control and X-Robots-Tag", () => {
     const res = await app.request("/alerts/unsubscribe?token=x");
     expect(res.status).toBe(500);
     expect(res.headers.get("content-type")).toContain("text/html");
-    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(res.headers.get("Cache-Control")).toBe(
+      "private, no-store, no-transform",
+    );
   });
 
   it("does not set X-Robots-Tag on HTML responses", async () => {

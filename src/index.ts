@@ -113,15 +113,12 @@ const AGENT_DISCOVERY_LINK_HEADER = [
 // over `frame-ancestors`, which would defeat this allowlist.
 const EMBED_ALLOWED_ORIGINS = ["https://cortech.online"];
 
-// Paths that skip Cloudflare Web Analytics beacon injection. Dashboard and
-// auth pages can expose user-specific URL patterns (e.g. domain names in
-// the path); we deliberately keep those out of analytics even though the
-// beacon itself is cookieless.
-const ANALYTICS_SKIP_PATH_PREFIXES = ["/dashboard", "/auth", "/webhooks"];
-
-// Cloudflare Web Analytics tokens are 32-char lowercase hex. Guard against
-// a misconfigured env var injecting arbitrary strings into HTML.
-const CF_ANALYTICS_TOKEN_RE = /^[a-f0-9]{32}$/;
+// Cloudflare's automatic Web Analytics setup adds its beacon at the edge. These
+// paths can expose domain names or tokens in the URL, and the privacy page
+// promises they are not tracked, so they are sent as `no-transform`, which
+// stops the edge from adding it. The app must not add a beacon of its own:
+// only the first one on a page runs, so a second tag silences the edge's.
+const UNTRACKED_PATH_PREFIXES = ["/dashboard", "/auth", "/webhooks", "/alerts"];
 
 app.use("*", async (c, next) => {
   await next();
@@ -139,17 +136,6 @@ app.use("*", async (c, next) => {
   const contentType = c.res.headers.get("content-type") ?? "";
   const isHtml = contentType.includes("text/html");
   if (isHtml) {
-    // Decided before the CSP is built: the beacon POSTs pageviews to
-    // cloudflareinsights.com, so connect-src must allow it exactly when injected.
-    const token = (c.env as Env | undefined)?.CF_ANALYTICS_TOKEN;
-    const path = c.req.path;
-    const isAnalyticsEligible =
-      token &&
-      CF_ANALYTICS_TOKEN_RE.test(token) &&
-      !ANALYTICS_SKIP_PATH_PREFIXES.some((p) => path.startsWith(p));
-    const connectSrc = isAnalyticsEligible
-      ? "'self' https://cloudflareinsights.com"
-      : "'self'";
     const frameAncestors = ["'self'", ...EMBED_ALLOWED_ORIGINS].join(" ");
     // Per-request nonce eliminates 'unsafe-inline' from script-src. Scripts
     // with a matching nonce attribute execute; all others are blocked.
@@ -158,7 +144,7 @@ app.use("*", async (c, next) => {
     );
     c.res.headers.set(
       "Content-Security-Policy",
-      `default-src 'none'; script-src 'nonce-${nonce}' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ${connectSrc}; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors ${frameAncestors}`,
+      `default-src 'none'; script-src 'nonce-${nonce}' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors ${frameAncestors}`,
     );
     if (!c.res.headers.has("Link")) {
       c.res.headers.set("Link", AGENT_DISCOVERY_LINK_HEADER);
@@ -171,19 +157,17 @@ app.use("*", async (c, next) => {
     } else if (!c.res.headers.has("Cache-Control")) {
       c.res.headers.set("Cache-Control", "private, max-age=0");
     }
+    if (UNTRACKED_PATH_PREFIXES.some((p) => c.req.path.startsWith(p))) {
+      c.res.headers.append("Cache-Control", "no-transform");
+    }
 
     // Inject nonce into all <script> tags (excluding JSON-LD data blocks which
-    // are not executable JS and don't fall under script-src).  Combine with the
-    // optional Cloudflare Analytics beacon injection to avoid reading the body
-    // twice — HTML responses are buffered strings, never true streams.
-    let body = (await c.res.text()).replace(
+    // are not executable JS and don't fall under script-src). HTML
+    // responses are buffered strings, never true streams.
+    const body = (await c.res.text()).replace(
       /<script(?!\s+type=["']application\/ld\+json)/g,
       `<script nonce="${nonce}"`,
     );
-    if (isAnalyticsEligible) {
-      const beacon = `<script defer nonce="${nonce}" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${token}"}'></script>`;
-      body = body.replace("</body>", `${beacon}</body>`);
-    }
     c.res = new Response(body, {
       status: c.res.status,
       statusText: c.res.statusText,
