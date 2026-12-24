@@ -1049,14 +1049,12 @@ dashboardRoutes.get("/domain/:domain", async (c) => {
     )
     .bind(domain.id)
     .all<{ grade: string; scanned_at: number }>();
-  // Latest scan's DKIM summary, reusing the same parse the dashboard drawer
-  // uses (buildDrawerDetail), so "no selectors found" can link to the
-  // inbound-detection flow (issue #867) without re-deriving it here.
+  // Same parse as the dashboard drawer, so both show the same checks and fixes.
   const latestRaw = await getScanHistory(db, domain.id, 1);
-  const dkimSummary = buildDrawerDetail(
+  const { protocols, recommendations } = buildDrawerDetail(
     latestRaw,
     parseScoringConfig((c.env as { SCORING_CONFIG?: string }).SCORING_CONFIG),
-  ).protocols.dkim.summary;
+  );
   return c.html(
     renderDomainDetailPage({
       email: session.email,
@@ -1071,7 +1069,18 @@ dashboardRoutes.get("/domain/:domain", async (c) => {
         date: new Date(r.scanned_at * 1000).toLocaleDateString(),
         grade: r.grade,
       })),
-      dkimNoSelectorsFound: dkimSummary === "no selectors found",
+      latestChecks:
+        latestRaw.length > 0
+          ? [
+              { protocol: "DMARC", ...protocols.dmarc },
+              { protocol: "SPF", ...protocols.spf },
+              { protocol: "DKIM", ...protocols.dkim },
+              { protocol: "BIMI", ...protocols.bimi },
+              { protocol: "MTA-STS", ...protocols.mta_sts },
+            ]
+          : [],
+      recommendations,
+      dkimNoSelectorsFound: protocols.dkim.summary === "no selectors found",
       selectorSaved: c.req.query("selector") === "saved",
     }),
   );

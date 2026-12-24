@@ -1002,6 +1002,51 @@ describe("dashboard/routes", () => {
       expect(body).toContain("Grade History");
     });
 
+    it("shows what failed and how to fix it, because alert emails link here", async () => {
+      const db = createMockDB({
+        domains: [
+          {
+            id: 1,
+            user_id: "user_1",
+            domain: "example.com",
+            is_free: 0,
+            scan_frequency: "weekly",
+            last_scanned_at: 1700000000,
+            last_grade: "F",
+            created_at: 1700000000,
+          },
+        ],
+        scanHistory: [
+          {
+            grade: "F",
+            scanned_at: 1700000000,
+            score_factors: "[]",
+            protocol_results: JSON.stringify({
+              dmarc: {
+                status: "fail",
+                record: "v=DMARC1; p=none",
+                tags: { v: "DMARC1", p: "none" },
+                validations: [],
+              },
+              spf: { status: "fail", record: null, validations: [] },
+              dkim: { status: "warn", selectors: {}, validations: [] },
+              bimi: { status: "info", validations: [] },
+              mta_sts: { status: "info", validations: [] },
+            }),
+          },
+        ],
+      });
+      const app = createTestApp(db);
+      const cookie = await makeSessionCookie("user_1", "alice@example.com");
+      const res = await app.request("/dashboard/domain/example.com", {
+        headers: { Cookie: cookie },
+      });
+      const body = await res.text();
+      expect(body).toContain("fail &middot; policy: p=none");
+      expect(body).toContain("v=DMARC1; p=none");
+      expect(body).toMatch(/How to improve[\s\S]*drawer-rec-title/);
+    });
+
     it("links to /check/email when the latest scan found no DKIM selectors (#867)", async () => {
       const protocolBlob = JSON.stringify({
         dkim: { status: "warn", selectors: {}, validations: [] },
