@@ -4,11 +4,11 @@ updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
-    # One PR per week for routine bumps; majors and security fixes stay separate.
+    # One PR per month for routine bumps; majors stay separate. Security updates ignore this schedule.
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
@@ -17,7 +17,7 @@ updates:
   - package-ecosystem: "npm"
     directory: "/mta-sts-worker"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
@@ -29,7 +29,7 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
