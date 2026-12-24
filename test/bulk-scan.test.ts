@@ -229,6 +229,29 @@ describe("processBulkScan", () => {
     expect(domainStore.every((d) => d.is_free === 0)).toBe(true);
   });
 
+  it("saves a repeat API scan once an hour unless the grade changed", async () => {
+    let grade = "B";
+    const run = (skipRepeatSaves: boolean) =>
+      processBulkScan({
+        db: makeDb(),
+        userId: "u1",
+        rawDomains: ["a.example"],
+        scanFn: async (domain) => ({ ...okScan(domain), grade }),
+        skipRepeatSaves,
+      });
+    await run(true);
+    await run(true);
+    expect(scanHistory).toHaveLength(1);
+    grade = "F";
+    await run(true);
+    expect(scanHistory).toHaveLength(2);
+    domainStore[0].last_scanned_at = Math.floor(Date.now() / 1000) - 3601;
+    await run(true);
+    expect(scanHistory).toHaveLength(3);
+    await run(false);
+    expect(scanHistory).toHaveLength(4);
+  });
+
   it("queues overflow existing watchlist domains for cron by clearing last_scanned_at", async () => {
     const now = 1_700_000_000;
     const existing = Array.from({ length: 35 }, (_, i) => ({
