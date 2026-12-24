@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyzeMtaSts } from "../../src/analyzers/mta-sts.js";
 
 // This file runs inside the Cloudflare Workers runtime via
-// `@cloudflare/vitest-pool-workers`. Unlike the Node-pool tests in
+// `@cloudflare/vitest-plugin`. Unlike the Node-pool tests in
 // `test/mta-sts.test.ts` (which mock DNS and `globalThis.fetch`), these
 // tests exercise the real `workerd` fetch implementation end-to-end against
 // the project's own production DNS and HTTPS endpoints.

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { RateLimiterDO } from "../../src/rate-limit-do.js";
 
 // These tests run inside the real Cloudflare Workers runtime via
-// `@cloudflare/vitest-pool-workers`, which is the only place the
+// `@cloudflare/vitest-plugin`, which is the only place the
 // `RATE_LIMITER` Durable Object binding exists. They cover issue #620: the
 // inbox SSE poll loop (`streamInboxResult`) had no ceiling on concurrent
 // long-lived loops per token, so a client could fan out unboundedly many
