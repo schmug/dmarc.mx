@@ -449,7 +449,7 @@ h1.domain-name, .domain-name { font-size: 1.5rem; font-weight: 700; margin: 0; }
   white-space: nowrap;
 }
 .copy-btn:hover { background: var(--clr-accent); color: var(--clr-on-accent); border-color: var(--clr-accent); }
-.badge-embed { margin-top: 1rem; font-size: 0.85rem; }
+.badge-embed { margin: 1rem 0; font-size: 0.85rem; }
 .badge-embed summary { color: var(--clr-text-dim); cursor: pointer; list-style: none; }
 .badge-embed summary::-webkit-details-marker { display: none; }
 .badge-embed summary::before { content: '\\25B8 '; }
