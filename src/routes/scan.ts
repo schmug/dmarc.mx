@@ -27,7 +27,7 @@ import type { BearerIdentity } from "../auth/api-key.js";
 import { getCachedScan, setCachedScan } from "../cache.js";
 import { generateCsv } from "../csv.js";
 import { getDomainByUserAndName } from "../db/domains.js";
-import { recordScan } from "../db/scans.js";
+import { isRepeatApiScan, recordScan } from "../db/scans.js";
 import { getPlanForUser } from "../db/subscriptions.js";
 import { getMaxDomainsOverrideForUser } from "../db/users.js";
 import type { Env } from "../env.js";
@@ -146,7 +146,7 @@ function persistBearerScanIfWatched(
   if (!db) return;
   const task = (async () => {
     const owned = await getDomainByUserAndName(db, userId, domain);
-    if (!owned) return;
+    if (!owned || isRepeatApiScan(owned, result.grade)) return;
     await recordScan(db, {
       domainId: owned.id,
       grade: result.grade,
@@ -420,6 +420,7 @@ scanRoutes.post("/api/bulk-scan", async (c) => {
     watchlistCap: watchlistCapFor(plan, override),
     scoringConfig: parseScoringConfig(c.env?.SCORING_CONFIG),
     dnsblKey: c.env?.DNSBL_DQS_KEY,
+    skipRepeatSaves: true,
   });
   if (isCapExceeded(outcome)) {
     return c.json(
