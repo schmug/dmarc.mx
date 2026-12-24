@@ -437,7 +437,7 @@ describe("Stripe billing lifecycle (issue #191)", () => {
 
   it("Step 3 — Pro bearer receives higher X-RateLimit-Limit than free (60 vs 10)", async () => {
     // The rate-limit middleware adds X-RateLimit-Limit to every response.
-    // Pro: 60 req / 3600 s. Free / anon: 10 req / 60 s.
+    // Pro: 60 req / 60 s. Free / anon: 10 req / 60 s.
     bearerStub = { userId: USER_ID, keyId: "key-lifecycle-001" };
 
     const res = await app.request(

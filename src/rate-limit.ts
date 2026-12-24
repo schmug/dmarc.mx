@@ -20,7 +20,7 @@ export interface RateLimitResult {
 export type PlanTier = "free" | "pro";
 
 const FREE_CONFIG: RateLimitConfig = { limit: 10, windowSec: 60 };
-const PRO_CONFIG: RateLimitConfig = { limit: 60, windowSec: 3600 };
+const PRO_CONFIG: RateLimitConfig = { limit: 60, windowSec: 60 };
 
 export function getRateLimitConfig(plan: PlanTier): RateLimitConfig {
   return plan === "pro" ? PRO_CONFIG : FREE_CONFIG;
