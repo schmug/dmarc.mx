@@ -33,6 +33,7 @@ import {
   renderPrivacyMarkdown,
   renderScoringRubricMarkdown,
 } from "../views/markdown.js";
+import { renderMspsPage } from "../views/msps.js";
 import { renderMxHub, renderMxProviderPage } from "../views/mx.js";
 import { renderPricingPage } from "../views/pricing.js";
 
@@ -115,6 +116,7 @@ contentRoutes.get("/pricing", (c) => {
   if (wantsMarkdown(c)) return markdownResponse(c, renderPricingMarkdown());
   return c.html(renderPricingPage());
 });
+contentRoutes.get("/for/msps", (c) => c.html(renderMspsPage()));
 contentRoutes.get("/legal/privacy", (c) => {
   if (wantsMarkdown(c)) return markdownResponse(c, renderPrivacyMarkdown());
   return c.html(renderPrivacyPage());
