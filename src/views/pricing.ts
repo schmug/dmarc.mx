@@ -109,6 +109,7 @@ export function renderPricingPage(): string {
         <li>Cancel anytime via Stripe Customer Portal &mdash; access continues until the period ends</li>
         <li>30-day refunds on request &mdash; email <a href="mailto:support@dmarc.mx">support@dmarc.mx</a></li>
       </ul>
+      <p class="tier-text" style="margin-top:12px">Looking after client domains? See <a href="/for/msps">how it works for MSPs and agencies</a>.</p>
       <p class="tier-text" style="margin-top:12px"><strong>Not in Pro (yet):</strong> DMARC aggregate (RUA) report ingestion, team seats or SSO, white-label or custom domain.</p>
       <div style="text-align:center;margin-top:1.25rem;margin-bottom:0.5rem">
         <a href="/dashboard/billing/subscribe" class="rubric-cta">Start Pro &mdash; $9/mo</a>
