@@ -461,7 +461,7 @@ Your DMARC record is fine today. Then someone edits DNS for a new mail vendor, t
 - Email the morning a grade drops or a protocol regresses, with a link to the fix
 - Saved scan history with per-domain trend views
 - Nightly rescans of your watchlist (up to 25 domains)
-- Bulk scan: up to 100 domains per request
+- Bulk scan: add and grade all 25 domains in one go
 - API keys with a limit of 60 requests an hour
 - Cancel anytime via Stripe Customer Portal — access continues until the period ends
 - 30-day refunds on request — email support@dmarc.mx

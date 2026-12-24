@@ -104,7 +104,7 @@ export function renderPricingPage(): string {
         <li>Email the morning a grade drops or a protocol regresses, with a link to the fix</li>
         <li>Saved scan history with per-domain trend views</li>
         <li>Nightly rescans of your watchlist (up to 25 domains)</li>
-        <li>Bulk scan: up to 100 domains per request</li>
+        <li>Bulk scan: add and grade all 25 domains in one go</li>
         <li>API keys with a limit of 60 requests an hour</li>
         <li>Cancel anytime via Stripe Customer Portal &mdash; access continues until the period ends</li>
         <li>30-day refunds on request &mdash; email <a href="mailto:support@dmarc.mx">support@dmarc.mx</a></li>
