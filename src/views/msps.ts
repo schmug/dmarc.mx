@@ -20,7 +20,7 @@ export function renderMspsPage(): string {
       <ol class="learn-steps">
         <li><strong>Paste your client list.</strong> Bulk scan takes one domain per line, grades them while you wait and adds them to your watchlist.</li>
         <li><strong>See who needs work.</strong> The dashboard lists every domain with its grade. Open one to see what is wrong and how to fix it.</li>
-        <li><strong>Get an email when something breaks.</strong> A client switches mail vendor, or someone edits DNS and drops a record. The email names the domain and what changed, and links to the fix.</li>
+        <li><strong>Get an email when something breaks.</strong> A client switches mail vendor, or someone edits DNS and drops a record. The email names the domain, gives the old and new result, and links to a page showing what failed and how to fix it.</li>
         <li><strong>Show the client.</strong> Export every domain and its latest result to CSV for your own reports, or send a link to the public report for one domain.</li>
       </ol>
       <p class="tier-text">Each night's grades can also go to Slack, Google Chat or your own webhook.</p>
@@ -35,7 +35,7 @@ export function renderMspsPage(): string {
     <div class="bd-card-title">What to know before you sign up</div>
     <div class="bd-card-body">
       <ul>
-        <li>I read public DNS records. I don't process DMARC aggregate (RUA) reports, so I can't list every service sending as a client's domain.</li>
+        <li>I read public DNS records and the policy files they point to. I don't process DMARC aggregate (RUA) reports, so I can't list every service sending as a client's domain.</li>
         <li>There is one login per account, and alert emails go to that account's address.</li>
         <li>Reports carry the dmarcheck name. There is no white-label version.</li>
         <li>A domain with no DMARC record, or with <code>p=none</code>, gets an F. <a href="/learn/dmarc-p-none">Why p=none fails</a>.</li>
@@ -44,7 +44,7 @@ export function renderMspsPage(): string {
   </div>
 
   ${learnCta("Try a client's domain")}
-  <p class="tier-text" style="margin-top:12px">Scans are free and need no account. A free account watches 3 domains with weekly checks.</p>
+  <p class="tier-text" style="margin-top:12px">Scans are free and need no account. A free account watches 3 domains. I check the ones you add weekly, and the one from your sign-up address monthly.</p>
 </main>`;
 
   return page({
