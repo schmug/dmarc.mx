@@ -123,6 +123,10 @@ authRoutes.get("/callback", async (c) => {
   );
 
   if (!tokenRes.ok) {
+    Sentry.captureMessage("auth code exchange failed", {
+      level: "error",
+      tags: { status: tokenRes.status },
+    });
     return c.text("Authentication failed", 401);
   }
 
@@ -209,6 +213,9 @@ authRoutes.get("/callback", async (c) => {
   // after a WorkOS environment cutover) is linked only once WorkOS has
   // verified the address; otherwise anyone could register it and take over.
   if (workosIdFor(user) !== id && !emailVerified) {
+    Sentry.captureMessage("auth refused unverified email", {
+      level: "warning",
+    });
     return c.text("Please verify your email address, then sign in again.", 403);
   }
 

@@ -3,6 +3,9 @@ import { csrf } from "hono/csrf";
 import { describe, expect, it, vi } from "vitest";
 import { authRoutes } from "../src/auth/routes.js";
 
+const captureMessage = vi.hoisted(() => vi.fn());
+vi.mock("@sentry/cloudflare", () => ({ captureMessage }));
+
 function createTestApp() {
   const app = new Hono();
   app.use("/auth/logout", csrf());
@@ -454,6 +457,28 @@ describe("auth/routes monitor intent", () => {
   it("goes to the dashboard without an intent", async () => {
     const res = await callback("");
     expect(res.headers.get("Location")).toBe("/dashboard");
+  });
+});
+
+describe("auth/routes reports a rejected WorkOS code", () => {
+  it("returns 401 and sends the WorkOS status to Sentry", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 400 })),
+    );
+    const res = await createTestApp().request(
+      new Request("http://localhost/auth/callback?code=c&state=s", {
+        headers: { Cookie: "oauth_state=s" },
+      }),
+      undefined,
+      { ...ENV, WORKOS_CLIENT_SECRET: "x" },
+    );
+    vi.unstubAllGlobals();
+    expect(res.status).toBe(401);
+    expect(captureMessage).toHaveBeenCalledWith("auth code exchange failed", {
+      level: "error",
+      tags: { status: 400 },
+    });
   });
 });
 
