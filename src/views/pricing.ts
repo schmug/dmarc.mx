@@ -8,7 +8,7 @@ const PRICING_JSON_LD = JSON.stringify({
       "@type": "Product",
       name: "dmarcheck Pro",
       description:
-        "Nightly email-security monitoring for your domains — DMARC, SPF, DKIM, BIMI, MTA-STS, and more. Saved history, grade-drop email alerts, bulk scan, and a higher-rate API key.",
+        "Nightly email-security monitoring for your domains — DMARC, SPF, DKIM, BIMI, MTA-STS, and more. Saved history, grade-drop email alerts, bulk scan, and API keys.",
       brand: { "@type": "Brand", name: "dmarcheck" },
       offers: {
         "@type": "Offer",
