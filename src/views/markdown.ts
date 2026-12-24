@@ -456,13 +456,13 @@ Public scanner, no account needed.
 
 ## Pro — $9/mo
 
-Your DMARC record is fine today. Then someone edits DNS for a new mail vendor, the record breaks, and your mail starts landing in spam. Pro rescans your domains every night and emails you the morning your grade drops, with the record that changed and the fix.
+Your DMARC record is fine today. Then someone edits DNS for a new mail vendor, the record breaks, and your mail starts landing in spam. Pro rescans your domains every night and emails you the morning your grade drops. The email gives the old and new grade and links to a page showing what failed and how to fix it.
 
-- Email the morning a grade drops or a protocol regresses, with the fix
+- Email the morning a grade drops or a protocol regresses, with a link to the fix
 - Saved scan history with per-domain trend views
 - Nightly rescans of your watchlist (up to 25 domains)
-- Bulk scan: up to 100 domains per request
-- API keys with a 60-request/hour rate limit (6× the anonymous ceiling)
+- Bulk scan: add and grade all 25 domains in one go
+- API keys with a limit of 60 requests an hour
 - Cancel anytime via Stripe Customer Portal — access continues until the period ends
 - 30-day refunds on request — email support@dmarc.mx
 
@@ -478,7 +478,7 @@ Your DMARC record is fine today. Then someone edits DNS for a new mail vendor, t
 - **Refunds?** Yes — email support@dmarc.mx within 30 days of the charge for a full refund. After 30 days, cancel at period end.
 - **Can I self-host the paid features?** Yes — the repo is MIT-licensed. Clone it, configure D1, WorkOS, and Stripe bindings, and run the same code with the same features.
 - **Where's my data stored, and for how long?** Cloudflare D1 (US region). Scan results retained while your account is active; deleted on request or within 30 days of account closure. Full detail: <${MD_SITE}/legal/privacy>.
-- **Pro API rate limits?** 60 requests/hour per API key. Anonymous IP limit stays at 10/min. Need more? Email support@dmarc.mx.
+- **Pro API rate limits?** 60 requests an hour, shared by all the keys on your account. Without a key, the limit is 10 a minute per IP address. Need more? Email support@dmarc.mx.
 
 See [Privacy](${MD_SITE}/legal/privacy). Questions? support@dmarc.mx.
 `;

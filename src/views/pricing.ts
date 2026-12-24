@@ -8,7 +8,7 @@ const PRICING_JSON_LD = JSON.stringify({
       "@type": "Product",
       name: "dmarcheck Pro",
       description:
-        "Nightly email-security monitoring for your domains — DMARC, SPF, DKIM, BIMI, MTA-STS, and more. Saved history, grade-drop email alerts, bulk scan, and a higher-rate API key.",
+        "Nightly email-security monitoring for your domains — DMARC, SPF, DKIM, BIMI, MTA-STS, and more. Saved history, grade-drop email alerts, bulk scan, and API keys.",
       brand: { "@type": "Brand", name: "dmarcheck" },
       offers: {
         "@type": "Offer",
@@ -99,13 +99,13 @@ export function renderPricingPage(): string {
   <div class="bd-card">
     <div class="bd-card-title">Pro &mdash; $9/mo</div>
     <div class="bd-card-body">
-      <p class="tier-text">Your DMARC record is fine today. Then someone edits DNS for a new mail vendor, the record breaks, and your mail starts landing in spam. Pro rescans your domains every night and emails you the morning your grade drops, with the record that changed and the fix.</p>
+      <p class="tier-text">Your DMARC record is fine today. Then someone edits DNS for a new mail vendor, the record breaks, and your mail starts landing in spam. Pro rescans your domains every night and emails you the morning your grade drops. The email gives the old and new grade and links to a page showing what failed and how to fix it.</p>
       <ul>
-        <li>Email the morning a grade drops or a protocol regresses, with the fix</li>
+        <li>Email the morning a grade drops or a protocol regresses, with a link to the fix</li>
         <li>Saved scan history with per-domain trend views</li>
         <li>Nightly rescans of your watchlist (up to 25 domains)</li>
-        <li>Bulk scan: up to 100 domains per request</li>
-        <li>API keys with a 60-request/hour rate limit (6&times; the anonymous ceiling)</li>
+        <li>Bulk scan: add and grade all 25 domains in one go</li>
+        <li>API keys with a limit of 60 requests an hour</li>
         <li>Cancel anytime via Stripe Customer Portal &mdash; access continues until the period ends</li>
         <li>30-day refunds on request &mdash; email <a href="mailto:support@dmarc.mx">support@dmarc.mx</a></li>
       </ul>
@@ -151,7 +151,7 @@ export function renderPricingPage(): string {
       </div>
       <div class="rubric-protocol">
         <h3>What about Pro API rate limits?</h3>
-        <p>60 requests per hour per API key, versus 10 requests per minute per IP for anonymous callers. If you have a real reason to need more, email <a href="mailto:support@dmarc.mx">support@dmarc.mx</a>.</p>
+        <p>60 requests an hour, shared by all the keys on your account. Without a key, the limit is 10 a minute per IP address. If you have a real reason to need more, email <a href="mailto:support@dmarc.mx">support@dmarc.mx</a>.</p>
       </div>
     </div>
   </div>

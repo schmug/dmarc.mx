@@ -2625,7 +2625,7 @@ export function renderDomainHistoryPage({
     plan === "free"
       ? `<div class="upgrade-prompt">
   <h2>Upgrade to see the full history</h2>
-  <p>Pro unlocks 30 scans of grade-trend and protocol-drift detail per domain, plus nightly monitoring and higher API rate limits.</p>
+  <p>Pro unlocks 30 scans of grade-trend and protocol-drift detail per domain, plus nightly monitoring and email alerts.</p>
   <a href="/dashboard/billing/subscribe" class="btn">Upgrade to Pro</a>
 </div>`
       : "";
@@ -3224,7 +3224,7 @@ ${retirementBanner}
 ${justCreatedBanner}
 <div class="settings-section">
   <h2>Generate a new key</h2>
-  <p id="api-keys-help">Bearer tokens authenticate <code>/api/check</code> requests. Free and Pro plans share key generation; Pro users get higher per-key rate limits.</p>
+  <p id="api-keys-help">Bearer tokens authenticate <code>/api/check</code> requests. On Pro the limit is 60 requests an hour, shared by all your keys. On the free plan it is 10 a minute per IP address.</p>
   <form method="POST" action="/dashboard/settings/api-keys/generate">
     <label for="api-key-name" style="display:block;font-size:0.875rem;color:var(--clr-text-muted);margin-bottom:0.4rem">Label (optional)</label>
     <input id="api-key-name" class="settings-input" type="text" name="name" placeholder="ci-pipeline" maxlength="60" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="api-keys-help">
