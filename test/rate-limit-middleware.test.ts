@@ -120,7 +120,7 @@ describe("rateLimitMiddleware", () => {
       const res = await dispatch(app, db, { ip: "1.2.3.4", bearer: raw });
       expect(res.status).toBe(200);
       expect(res.headers.get("X-RateLimit-Limit")).toBe("60");
-      expect(res.headers.get("X-RateLimit-Window")).toBe("60s");
+      expect(res.headers.get("X-RateLimit-Window")).toBe("3600s");
     }
     const blocked = await dispatch(app, db, { ip: "1.2.3.4", bearer: raw });
     expect(blocked.status).toBe(429);

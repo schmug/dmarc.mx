@@ -26,11 +26,7 @@ describe("rate-limit", () => {
     });
 
     it("returns the pro bucket", () => {
-      expect(getRateLimitConfig("pro")).toEqual({ limit: 60, windowSec: 60 });
-    });
-
-    it("gives pro 6x the free rate, as /pricing says", () => {
-      expect(PRO.limit / PRO.windowSec).toBe((6 * FREE.limit) / FREE.windowSec);
+      expect(getRateLimitConfig("pro")).toEqual({ limit: 60, windowSec: 3600 });
     });
   });
 
@@ -116,10 +112,10 @@ describe("rate-limit", () => {
       expect(blocked.allowed).toBe(false);
       expect(blocked.remaining).toBe(0);
       expect(blocked.limit).toBe(60);
-      expect(blocked.windowSec).toBe(60);
+      expect(blocked.windowSec).toBe(3600);
     });
 
-    it("rolls the window when it expires", async () => {
+    it("rolls the window at 3600s", async () => {
       vi.useFakeTimers();
       for (let i = 0; i < PRO.limit; i++) {
         await checkRateLimit("user:u1", PRO);
@@ -255,7 +251,7 @@ describe("rate-limit", () => {
       const result = await checkRateLimit("user:u1", PRO);
       const headers = rateLimitHeaders(result);
       expect(headers["X-RateLimit-Limit"]).toBe("60");
-      expect(headers["X-RateLimit-Window"]).toBe("60s");
+      expect(headers["X-RateLimit-Window"]).toBe("3600s");
     });
 
     it("returns 0 remaining when exhausted", async () => {

@@ -17,7 +17,7 @@ import { getClientIp } from "../shared/client.js";
 import { normalizeDomain } from "../shared/domain.js";
 
 // Resolves rate-limit identity + config for a request. Pro-authed bearers
-// lift to the per-user bucket (60/60s). Everyone else — anonymous callers,
+// lift to the per-user bucket (60/hour). Everyone else — anonymous callers,
 // bearers whose subscription isn't active, free-plan bearers — falls through
 // to the per-IP anon bucket (10/60s). Free-authed keeps on IP on purpose: a
 // free bearer hitting from two IPs gets two anon buckets, which matches what
