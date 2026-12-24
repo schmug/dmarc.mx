@@ -566,4 +566,11 @@ describe("monitorStrip", () => {
       if (mxCard > -1) expect(strip).toBeLessThan(mxCard);
     }
   });
+
+  it("tells visitors where the monitor link takes them", () => {
+    const result = makeScanResult();
+    const html = renderReport(result);
+    const step = `with ${result.domain} ready to add.`;
+    expect(html.split(step).length - 1).toBe(2);
+  });
 });
