@@ -4,6 +4,9 @@ import { deleteCookie } from "hono/cookie";
 export interface SessionPayload {
   sub: string;
   email: string;
+  // WorkOS session id, so logout can end that session too. Absent on sessions
+  // issued before it was recorded.
+  sid?: string;
   exp: number;
 }
 
@@ -52,7 +55,7 @@ async function getKey(secret: string): Promise<CryptoKey> {
 }
 
 export async function createSessionToken(
-  claims: { sub: string; email: string },
+  claims: { sub: string; email: string; sid?: string },
   secret: string,
   ttlSeconds: number = DEFAULT_TTL_SECONDS,
 ): Promise<string> {
@@ -62,6 +65,7 @@ export async function createSessionToken(
   const payload: SessionPayload = {
     sub: claims.sub,
     email: claims.email,
+    sid: claims.sid,
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   const payloadEncoded = base64UrlEncode(
