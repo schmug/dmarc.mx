@@ -8,7 +8,7 @@ import {
 import type { RateLimiterDO } from "../../src/rate-limit-do.js";
 
 // These tests run inside the real Cloudflare Workers runtime via
-// `@cloudflare/vitest-pool-workers`, which is the only place the
+// `@cloudflare/vitest-plugin`, which is the only place the
 // `RATE_LIMITER` Durable Object binding exists. They are the complete fix for
 // GHSA-v7qc-7qh8-h69g: the prior Cache-API counter was a non-atomic
 // read-modify-write, so a concurrent burst under one identity could each read

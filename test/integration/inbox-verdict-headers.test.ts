@@ -4,7 +4,7 @@ import { tokenFromAddress } from "../../src/inbox/tokens.js";
 import { FakeKV } from "../helpers/fake-kv.js";
 
 // Runs inside the real Cloudflare Workers runtime via
-// `@cloudflare/vitest-pool-workers` (issue #731). `test/inbox-store.test.ts`
+// `@cloudflare/vitest-plugin` (issue #731). `test/inbox-store.test.ts`
 // covers `parseVerdict` in the Node pool, which constructs `Headers` itself —
 // so the behavior of the `set_forwardable_email_full_headers` compatibility
 // flag (default-on 2025-08-01, crossed by PR #727) on *repeated* headers is
