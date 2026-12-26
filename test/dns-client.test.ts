@@ -30,6 +30,7 @@ import {
   DnsLookupError,
   parseDnsServers,
   queryDnsbl,
+  queryNameStatus,
   toDnsLookupError,
 } from "../src/dns/client.js";
 
@@ -270,5 +271,31 @@ describe("queryDnsbl (#728 — DoH POST, not GET with a query string)", () => {
       code: "ESERVFAIL",
       message: "DNSBL query failed",
     });
+  });
+});
+
+describe("queryNameStatus", () => {
+  function stubDoh(body: object) {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(body));
+  }
+
+  it.each([
+    ["NXDOMAIN", { Status: 3 }, { exists: false, hasAnswer: false }],
+    ["an empty NOERROR", { Status: 0 }, { exists: true, hasAnswer: false }],
+    [
+      "a record on the name",
+      { Status: 0, Answer: [{ name: "x", type: 16, TTL: 60, data: "o=~" }] },
+      { exists: true, hasAnswer: true },
+    ],
+  ])("reads %s", async (_case, body, expected) => {
+    stubDoh(body);
+    expect(await queryNameStatus("_domainkey.example.com")).toEqual(expected);
+  });
+
+  it("throws on SERVFAIL rather than claiming the name exists", async () => {
+    stubDoh({ Status: 2 });
+    await expect(
+      queryNameStatus("_domainkey.example.com"),
+    ).rejects.toMatchObject({ code: "ESERVFAIL" });
   });
 });

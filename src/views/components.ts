@@ -117,7 +117,9 @@ export function monitorSnapshotCard(result: ScanResult): string {
   const dkimValue =
     dkimCount > 0
       ? `${dkimCount} selector${dkimCount > 1 ? "s" : ""}`
-      : "none found";
+      : protocols.dkim.unlisted_keys
+        ? "published"
+        : "none found";
   const bimiValue = bimiOk ? "configured" : "not configured";
   const dmarcValue = policy ? `p=${policy}` : "not set";
 
@@ -128,7 +130,7 @@ export function monitorSnapshotCard(result: ScanResult): string {
     <div class="snap-list">
       ${row(dmarcOk, "DMARC policy", dmarcValue)}
       ${row(spfOk, "SPF", spfValue)}
-      ${row(dkimCount > 0, "DKIM", dkimValue)}
+      ${row(dkimCount > 0 || !!protocols.dkim.unlisted_keys, "DKIM", dkimValue)}
       ${row(bimiOk, "BIMI", bimiValue)}
     </div>
   </div>

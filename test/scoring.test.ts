@@ -994,3 +994,53 @@ describe("computeGradeBreakdown", () => {
     expect(bd.tierReason).toContain("effectively quarantine");
   });
 });
+
+it("does not call an invalid SPF record missing", () => {
+  const bd = computeGradeBreakdown({
+    dmarc: makeDmarc({ tags: { v: "DMARC1", p: "reject" } }),
+    spf: makeSpf({ status: "fail", record: "v=spf1 -all broken" }),
+    dkim: makeDkim({ status: "fail", selectors: {} }),
+    bimi: makeBimi(),
+    mta_sts: makeMtaSts(),
+  });
+  expect(bd.tierReason).toBe(
+    "p=reject but SPF fails validation and no DKIM key was found",
+  );
+});
+
+describe("DKIM keys published at an unknown selector", () => {
+  const dkim = makeDkim({
+    status: "warn",
+    selectors: { google: { found: false } },
+    unlisted_keys: true,
+  });
+
+  it("does not cap the grade at D", () => {
+    const bd = computeGradeBreakdown({
+      dmarc: makeDmarc({ tags: { v: "DMARC1", p: "reject" } }),
+      spf: makeSpf(),
+      dkim,
+      bimi: makeBimi(),
+      mta_sts: makeMtaSts({ status: "fail" }),
+    });
+    expect(bd.tier).toBe("B");
+    expect(bd.tierReason).toContain("key not checked");
+    expect(bd.recommendations.map((r) => r.title)).not.toContain(
+      "Add a second DKIM selector",
+    );
+  });
+
+  it("does not earn A+, because the key was never read", () => {
+    const bd = computeGradeBreakdown(
+      {
+        dmarc: makeDmarc({ tags: { v: "DMARC1", p: "reject" } }),
+        spf: makeSpf(),
+        dkim,
+        bimi: makeBimi({ status: "pass", record: "v=BIMI1; l=https://x/y" }),
+        mta_sts: makeMtaSts({ status: "pass" }),
+      },
+      { requireMtaStsForAPlus: false },
+    );
+    expect(bd.tier).toBe("A");
+  });
+});

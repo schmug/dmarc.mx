@@ -248,7 +248,9 @@ export function renderDkimCard(dkim: DkimResult): string {
   const subtitle =
     found > 0
       ? `${found} selector${found > 1 ? "s" : ""} found`
-      : "No selectors found";
+      : dkim.unlisted_keys
+        ? "Published, selector unknown"
+        : "No selectors found";
   const body =
     dkimSelectorGrid(dkim.selectors) + validationList(dkim.validations);
   return protocolCard("DKIM", dkim.status, subtitle, body, false, "dkim");

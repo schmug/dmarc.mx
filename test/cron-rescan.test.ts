@@ -880,6 +880,41 @@ describe("cron/runDueRescans", () => {
       expect(result.scanned).toBe(1);
     });
 
+    it("does not alert when only the DKIM existence check failed", async () => {
+      seedUser();
+      domains.set(1, {
+        id: 1,
+        user_id: "u1",
+        domain: "slowdkim.example",
+        is_free: 1,
+        scan_frequency: "weekly",
+        last_scanned_at: now - weekSeconds - 1,
+        last_grade: "B",
+        created_at: 0,
+      });
+      const base = makeScanResult("slowdkim.example", "D", {});
+      const scanResult = {
+        ...base,
+        protocols: {
+          ...base.protocols,
+          dkim: {
+            status: "fail",
+            lookup_error: { code: "DNS_TIMEOUT", message: "timed out" },
+          },
+        },
+      };
+
+      const result = await runDueRescans({
+        db: makeD1Mock(),
+        now,
+        scanFn: vi.fn().mockResolvedValue(scanResult) as never,
+        fireWebhookFn: vi.fn() as never,
+      });
+
+      expect(result.scanned).toBe(1);
+      expect(alerts.size).toBe(0);
+    });
+
     it("does not cascade across a 260-domain run when the resolver dies mid-run", async () => {
       seedDueDomains(260);
 

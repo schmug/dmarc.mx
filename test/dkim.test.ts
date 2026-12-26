@@ -1,17 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/dns/client.js", () => ({
+  queryNameStatus: vi.fn(),
   queryTxt: vi.fn(),
   queryMx: vi.fn(),
 }));
 
 import { analyzeDkim } from "../src/analyzers/dkim.js";
-import { queryTxt } from "../src/dns/client.js";
+import { queryNameStatus, queryTxt } from "../src/dns/client.js";
+import { DnsLookupError } from "../src/dns/errors.js";
 
 const mockQueryTxt = vi.mocked(queryTxt);
+const mockNameStatus = vi.mocked(queryNameStatus);
+
+const ABSENT = { exists: false, hasAnswer: false };
+const EMPTY = { exists: true, hasAnswer: false };
+const POLICY_RECORD = { exists: true, hasAnswer: true };
+
+// `_domainkey.<domain>` answers `parent`; any selector beneath it, `control`.
+function stubNameStatus(parent: typeof ABSENT, control: typeof ABSENT) {
+  mockNameStatus.mockImplementation(async (name: string) =>
+    name.startsWith("_domainkey.") ? parent : control,
+  );
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
+  stubNameStatus(ABSENT, ABSENT);
 });
 
 describe("analyzeDkim", () => {
@@ -402,5 +417,43 @@ describe("analyzeDkim", () => {
     expect(Object.keys(resultDefault.selectors)).toEqual(
       Object.keys(resultEmpty.selectors),
     );
+  });
+});
+
+describe("analyzeDkim when no common selector matches", () => {
+  beforeEach(() => mockQueryTxt.mockResolvedValue(null));
+
+  it("warns instead of failing when keys exist at an unknown selector", async () => {
+    stubNameStatus(EMPTY, ABSENT);
+    const result = await analyzeDkim("example.com");
+    expect(result.status).toBe("warn");
+    expect(result.unlisted_keys).toBe(true);
+  });
+
+  it.each([
+    ["nothing exists under _domainkey", ABSENT, ABSENT],
+    ["the nameserver says every name exists", EMPTY, EMPTY],
+    ["_domainkey only holds a legacy policy record", POLICY_RECORD, ABSENT],
+  ])("still fails when %s", async (_case, parent, control) => {
+    stubNameStatus(parent, control);
+    const result = await analyzeDkim("example.com");
+    expect(result.status).toBe("fail");
+    expect(result.unlisted_keys).toBeUndefined();
+  });
+
+  it("still fails when two DNS providers disagree about made-up names", async () => {
+    mockNameStatus.mockImplementation(async (name: string) =>
+      name.startsWith("_domainkey.") || name.includes("control-3")
+        ? EMPTY
+        : ABSENT,
+    );
+    expect((await analyzeDkim("example.com")).status).toBe("fail");
+  });
+
+  it("records a failed existence check as a lookup error", async () => {
+    mockNameStatus.mockRejectedValue(new DnsLookupError("DNS_TIMEOUT", "slow"));
+    const result = await analyzeDkim("example.com");
+    expect(result.status).toBe("fail");
+    expect(result.lookup_error?.code).toBe("DNS_TIMEOUT");
   });
 });
