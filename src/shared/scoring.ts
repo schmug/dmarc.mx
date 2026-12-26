@@ -41,6 +41,8 @@ export interface Recommendation {
   title: string;
   description: string;
   impact: string;
+  /** Path of the guide that walks through this fix. */
+  guide?: string;
 }
 
 export interface GradeBreakdown {
@@ -544,6 +546,61 @@ function buildProtocolSummaries(
 
 // ── Recommendations ───────────────────────────────
 
+function dmarcFix(hasRecord: boolean, policy: string | null): Recommendation {
+  if (!hasRecord) {
+    return {
+      priority: 1,
+      protocol: "dmarc",
+      title: "Publish a DMARC record",
+      description:
+        "Start with p=none and a rua address, so you get reports on who sends as your domain and nothing is blocked. Once your real senders pass, move to p=quarantine and then p=reject. A domain that never sends mail can go straight to p=reject.",
+      impact: "The grade rises above F once the policy is quarantine or reject",
+      guide: "/learn/no-dmarc-record",
+    };
+  }
+  if (policy === "none") {
+    return {
+      priority: 1,
+      protocol: "dmarc",
+      title: "Move DMARC from p=none to p=quarantine",
+      description:
+        "p=none only collects reports. Mail that fails is still delivered. Use the reports to check that every real sender passes, then move to p=quarantine and later p=reject.",
+      impact: "Required to move above F",
+      guide: "/learn/dmarc-p-none",
+    };
+  }
+  return {
+    priority: 1,
+    protocol: "dmarc",
+    title: "Fix the DMARC record",
+    description:
+      "A record is published, but it fails one or more checks. They are listed in the DMARC section of the scan.",
+    impact: "Required to move above F",
+    guide: "/learn/dmarc",
+  };
+}
+
+function spfFix(hasRecord: boolean): Omit<Recommendation, "impact"> {
+  if (!hasRecord) {
+    return {
+      priority: 1,
+      protocol: "spf",
+      title: "Add an SPF record",
+      description:
+        "SPF tells receiving servers which IPs are allowed to send mail for your domain.",
+      guide: "/learn/spf",
+    };
+  }
+  return {
+    priority: 1,
+    protocol: "spf",
+    title: "Fix the SPF record",
+    description:
+      "A record is published, but it fails validation. The failed checks are listed in the SPF section of the scan.",
+    guide: "/learn/spf",
+  };
+}
+
 function generateRecommendations(
   tier: string,
   protocols: Protocols,
@@ -557,45 +614,52 @@ function generateRecommendations(
   const hasBimi = bimi.record !== null;
   const hasMtaSts = mta_sts.status === "pass";
 
-  if (tier === "F") {
-    if (!dmarcPolicy || dmarcPolicy === "none") {
-      recs.push({
-        priority: 1,
-        protocol: "dmarc",
-        title: "Add a DMARC policy with p=reject",
-        description:
-          "DMARC is the foundation of email security. Start with p=quarantine if you need to monitor first, then move to p=reject.",
-        impact: "Required to move above F",
-      });
-    }
-    return recs;
+  // A lookup that failed says nothing about the record, so advise a rescan
+  // rather than a fix for something that may be fine.
+  const unread = [
+    dmarc.lookup_error && "DMARC",
+    spf.lookup_error && "SPF",
+    dkim.lookup_error && "DKIM",
+  ].filter(Boolean);
+  if (unread.length > 0) {
+    recs.push({
+      priority: 2,
+      protocol: dmarc.lookup_error
+        ? "dmarc"
+        : spf.lookup_error
+          ? "spf"
+          : "dkim",
+      title: "Scan again",
+      description: `The DNS lookup for ${unread.join(" and ")} failed, so this grade may be too low.`,
+      impact: "Gives an accurate grade",
+    });
+    if (dmarc.lookup_error) return recs;
   }
 
-  // D tier: missing SPF or DKIM
-  if (tier === "D") {
-    if (!hasSpf) {
-      recs.push({
-        priority: 1,
-        protocol: "spf",
-        title: "Add an SPF record",
-        description:
-          "SPF tells receiving servers which IPs are allowed to send mail for your domain.",
-        impact: "Would raise grade to C tier",
-      });
-    }
-    if (!hasDkim) {
+  if (tier === "F") recs.push(dmarcFix(dmarc.record !== null, dmarcPolicy));
+
+  // SPF and DKIM have to work before DMARC can be enforced safely.
+  if (tier === "F" || tier === "D") {
+    const impact =
+      tier === "F"
+        ? "Needed before you enforce DMARC"
+        : dmarcPolicy === "reject"
+          ? "Would raise grade to B tier"
+          : "Would raise grade to C tier";
+    if (!hasSpf && !spf.lookup_error)
+      recs.push({ ...spfFix(spf.record !== null), impact });
+    if (!hasDkim && !dkim.lookup_error) {
       recs.push({
         priority: 1,
         protocol: "dkim",
         title: "Set up DKIM signing",
         description:
           "DKIM cryptographically signs outgoing mail, proving it hasn't been tampered with. If your mail is already signed, scan again with your selector.",
-        impact:
-          dmarcPolicy === "reject"
-            ? "Would raise grade to B tier"
-            : "Would raise grade to C tier",
+        impact,
+        guide: "/learn/dkim-record-not-found",
       });
     }
+    if (tier === "F") return recs;
   }
 
   // C tier: upgrade policy
