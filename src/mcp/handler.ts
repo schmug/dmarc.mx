@@ -1,6 +1,6 @@
 // MCP streamable-HTTP transport handler.
 // Stateless — each POST /mcp is a complete JSON-RPC 2.0 exchange.
-// Implements: initialize, notifications/initialized, tools/list, tools/call
+// Implements: initialize, notifications/initialized, ping, tools/list, tools/call
 // Protocol: https://modelcontextprotocol.io/specification (2025-03-26)
 
 import { getCachedScan, setCachedScan } from "../cache.js";
@@ -148,8 +148,11 @@ export async function handleMcpRequest(
       );
 
     case "notifications/initialized":
-      // Notification — no response per JSON-RPC 2.0 spec.
-      return new Response(null, { status: 204 });
+      // The Streamable HTTP transport requires 202 for accepted notifications.
+      return new Response(null, { status: 202 });
+
+    case "ping":
+      return jsonRpcResponse(ok(id, {}));
 
     case "tools/list":
       return jsonRpcResponse(ok(id, { tools: [SCAN_DOMAIN_TOOL] }));
