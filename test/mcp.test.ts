@@ -4,6 +4,7 @@ import {
   MCP_PROTOCOL_VERSION,
   MCP_SERVER_CARD,
 } from "../src/mcp/handler.js";
+import { agentDiscoveryRoutes } from "../src/routes/agent-discovery.js";
 import { MAX_SELECTORS } from "../src/security/selectors.js";
 
 vi.mock("../src/cache.js", () => ({
@@ -95,13 +96,24 @@ describe("handleMcpRequest — protocol", () => {
     expect(json.id).toBe(9);
   });
 
-  it("returns 204 for notifications/initialized (no body)", async () => {
+  it("returns 202 for notifications/initialized (no body)", async () => {
     const res = await handleMcpRequest(
       { jsonrpc: "2.0", method: "notifications/initialized" },
       makeEnv(),
     );
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(202);
     expect(await res.text()).toBe("");
+  });
+
+  it("answers ping with an empty result", async () => {
+    const { json } = await rpc({ jsonrpc: "2.0", id: 3, method: "ping" });
+    expect(json).toEqual({ jsonrpc: "2.0", id: 3, result: {} });
+  });
+
+  it.each(["GET", "DELETE"])("rejects %s /mcp with 405", async (method) => {
+    const res = await agentDiscoveryRoutes.request("/mcp", { method });
+    expect(res.status).toBe(405);
+    expect(res.headers.get("Allow")).toBe("POST");
   });
 });
 
