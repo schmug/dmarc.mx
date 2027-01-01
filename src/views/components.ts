@@ -82,7 +82,10 @@ export function monitorNextStep(domain: string): string {
 
 // Compact prompt near the grade: the full monitor card sits below every
 // protocol section, where most visitors never scroll.
-export function monitorStrip(domain: string): string {
+export function monitorStrip(domain: string, hasFixes = false): string {
+  if (hasFixes) {
+    return `<p class="monitor-strip">Working on these? <a href="${esc(monitorLoginUrl(domain))}">Monitor ${esc(domain)}</a> and I'll keep rescanning it, so your dashboard shows when the grade changes. I'll email you if it gets worse. Free, no card. ${monitorNextStep(domain)}</p>`;
+  }
   return `<p class="monitor-strip">Records drift when vendors or admins change things. <a href="${esc(monitorLoginUrl(domain))}">Monitor ${esc(domain)}</a> and I'll email you if this grade drops &mdash; free, no card. ${monitorNextStep(domain)}</p>`;
 }
 
@@ -117,7 +120,9 @@ export function monitorSnapshotCard(result: ScanResult): string {
   const dkimValue =
     dkimCount > 0
       ? `${dkimCount} selector${dkimCount > 1 ? "s" : ""}`
-      : "none found";
+      : protocols.dkim.unlisted_keys
+        ? "published"
+        : "none found";
   const bimiValue = bimiOk ? "configured" : "not configured";
   const dmarcValue = policy ? `p=${policy}` : "not set";
 
@@ -128,7 +133,7 @@ export function monitorSnapshotCard(result: ScanResult): string {
     <div class="snap-list">
       ${row(dmarcOk, "DMARC policy", dmarcValue)}
       ${row(spfOk, "SPF", spfValue)}
-      ${row(dkimCount > 0, "DKIM", dkimValue)}
+      ${row(dkimCount > 0 || !!protocols.dkim.unlisted_keys, "DKIM", dkimValue)}
       ${row(bimiOk, "BIMI", bimiValue)}
     </div>
   </div>
@@ -622,6 +627,29 @@ export function protocolContributionGrid(
     <div class="proto-grid">${cells}</div>
   </div>
 </div>`;
+}
+
+/** The fixes that hold a poor grade down. Empty when nothing does. */
+export function topFixes(recommendations: Recommendation[]): Recommendation[] {
+  return recommendations.filter((r) => r.priority === 1);
+}
+
+export function fixFirstCard(recommendations: Recommendation[]): string {
+  const fixes = topFixes(recommendations);
+  if (fixes.length === 0) return "";
+  const items = fixes
+    .map(
+      (r) => `<li class="fix-item">
+      <div class="rec-title">${esc(r.title)}</div>
+      <div class="rec-desc">${esc(r.description)}</div>
+      ${r.guide ? `<a class="fix-guide" href="${esc(r.guide)}">How to do it &rarr;</a>` : ""}
+    </li>`,
+    )
+    .join("");
+  return `<section class="bd-card">
+  <h2 class="bd-card-title">What to fix first</h2>
+  <ol class="bd-card-body fix-list">${items}</ol>
+</section>`;
 }
 
 export function recommendationList(recommendations: Recommendation[]): string {

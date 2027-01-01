@@ -734,6 +734,12 @@ h1.domain-name, .domain-name { font-size: 1.5rem; font-weight: 700; margin: 0; }
 .rec-desc { font-size: 0.78rem; color: var(--clr-text-muted); line-height: 1.4; }
 .rec-impact { font-size: 0.7rem; color: var(--clr-accent); margin-top: 4px; font-weight: 500; }
 
+.fix-list { margin: 0; padding-left: 2.4rem; }
+.fix-item { padding: 6px 0; color: var(--clr-text-muted); font-size: 0.85rem; }
+.fix-item .rec-title { font-size: 0.95rem; }
+.fix-item .rec-desc { font-size: 0.85rem; line-height: 1.5; }
+.fix-guide { display: inline-block; margin-top: 4px; color: var(--clr-accent); }
+
 /* Scoring rubric page */
 .rubric-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; }
 .rubric-intro { color: var(--clr-text-muted); font-size: 0.9rem; line-height: 1.6; margin-bottom: 1.5rem; }

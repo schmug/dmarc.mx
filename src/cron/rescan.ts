@@ -128,7 +128,9 @@ function lookupErrorCode(result: ScanResult): string | null {
     const code = result.protocols[id].lookup_error?.code;
     if (code) return code;
   }
-  return null;
+  // DKIM caps the grade at D too, but stays out of the list above: that list
+  // also decides when a whole run looks like a resolver outage (#752).
+  return result.protocols.dkim.lookup_error?.code ?? null;
 }
 
 // Whose fault the lookup failure is decides whether we defer the domain or

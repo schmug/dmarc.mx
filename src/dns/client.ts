@@ -219,10 +219,57 @@ export async function queryDoh(
   );
 }
 
+/** What the DNS response code alone says about a name. */
+export interface NameStatus {
+  /** False only for NXDOMAIN: no record of any type here or below. */
+  exists: boolean;
+  /** The name itself answered with a TXT (or CNAME) record. */
+  hasAnswer: boolean;
+}
+
+// queryTxt and queryDoh both fold NXDOMAIN and "exists, but has no such
+// record" into null. They mean different things: a name with no records of its
+// own exists only because something is published beneath it (RFC 8020).
+export async function queryNameStatus(
+  name: string,
+  budget?: ScanBudget,
+): Promise<NameStatus> {
+  budget?.consume();
+  const status = await throughFixture(fixture.nameKey(name), async () => {
+    const data = await fetchDoh(name, "TXT");
+    if (data.Status !== 0 && data.Status !== 3) {
+      throw new DnsLookupError(
+        "ESERVFAIL",
+        `DNS server failure (Status ${data.Status})`,
+      );
+    }
+    return {
+      exists: data.Status !== 3,
+      hasAnswer: (data.Answer?.length ?? 0) > 0,
+    };
+  });
+  return status ?? { exists: false, hasAnswer: false };
+}
+
 async function queryDohLive(
   name: string,
   type: string,
 ): Promise<DohResponse | null> {
+  const data = await fetchDoh(name, type);
+  // NXDOMAIN or NOERROR with no answers → record absent
+  if (data.Status === 3 || !data.Answer || data.Answer.length === 0) {
+    Sentry.addBreadcrumb({
+      category: "dns.nxdomain",
+      message: `DoH ${type} ${name} not found (Status ${data.Status})`,
+      data: { type, hostname: name, status: data.Status },
+      level: "info",
+    });
+    return null;
+  }
+  return data;
+}
+
+async function fetchDoh(name: string, type: string): Promise<DohResponse> {
   Sentry.addBreadcrumb({
     category: "dns.query",
     message: `DoH ${type} ${name}`,
@@ -244,18 +291,7 @@ async function queryDohLive(
         `DoH query returned HTTP ${resp.status}`,
       );
     }
-    const data = (await resp.json()) as DohResponse;
-    // NXDOMAIN or NOERROR with no answers → record absent
-    if (data.Status === 3 || !data.Answer || data.Answer.length === 0) {
-      Sentry.addBreadcrumb({
-        category: "dns.nxdomain",
-        message: `DoH ${type} ${name} not found (Status ${data.Status})`,
-        data: { type, hostname: name, status: data.Status },
-        level: "info",
-      });
-      return null;
-    }
-    return data;
+    return (await resp.json()) as DohResponse;
   } catch (err: unknown) {
     if (err instanceof DnsLookupError) throw err;
     if (err instanceof Error && err.message === "DNS timeout") {

@@ -52,6 +52,9 @@ export interface DkimSelectorResult {
 export interface DkimResult {
   status: Status;
   selectors: Record<string, DkimSelectorResult>;
+  /** Keys are published under _domainkey, but at selectors I did not try. */
+  unlisted_keys?: boolean;
+  lookup_error?: { code: string; message: string };
   validations: Validation[];
 }
 

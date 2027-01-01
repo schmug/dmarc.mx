@@ -22,6 +22,7 @@ import { CSS_PATH, JS_PATH } from "./assets.js";
 import {
   dkimSelectorGrid,
   esc,
+  fixFirstCard,
   generateCreature,
   gradeClass,
   lookupCounter,
@@ -41,6 +42,7 @@ import {
   tagGrid,
   themeToggle,
   tierExplanationCard,
+  topFixes,
   validationList,
 } from "./components.js";
 
@@ -248,7 +250,9 @@ export function renderDkimCard(dkim: DkimResult): string {
   const subtitle =
     found > 0
       ? `${found} selector${found > 1 ? "s" : ""} found`
-      : "No selectors found";
+      : dkim.unlisted_keys
+        ? "Published, selector unknown"
+        : "No selectors found";
   const body =
     dkimSelectorGrid(dkim.selectors) + validationList(dkim.validations);
   return protocolCard("DKIM", dkim.status, subtitle, body, false, "dkim");
@@ -473,7 +477,8 @@ function reportBody(result: ScanResult): string {
     <a href="/api/check?domain=${encodeURIComponent(result.domain)}">View JSON &nearr;</a> &middot;
     <a href="/check?domain=${encodeURIComponent(result.domain)}&format=csv" class="csv-download" rel="nofollow">Download CSV &darr;</a>
   </div>
-  ${monitorStrip(result.domain)}
+  ${fixFirstCard(result.breakdown.recommendations)}
+  ${monitorStrip(result.domain, topFixes(result.breakdown.recommendations).length > 0)}
   ${renderBadgeEmbed(result.domain)}
   ${renderMxCard(mx)}
   ${renderDmarcCard(dmarc)}
@@ -541,7 +546,8 @@ export function renderReportHeader(result: ScanResult): string {
     <a href="/api/check?domain=${encodeURIComponent(result.domain)}">View JSON &nearr;</a> &middot;
     <a href="/check?domain=${encodeURIComponent(result.domain)}&format=csv" class="csv-download" rel="nofollow">Download CSV &darr;</a>
   </div>
-  ${monitorStrip(result.domain)}
+  ${fixFirstCard(result.breakdown.recommendations)}
+  ${monitorStrip(result.domain, topFixes(result.breakdown.recommendations).length > 0)}
   ${renderBadgeEmbed(result.domain)}`;
 }
 

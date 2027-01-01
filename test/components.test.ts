@@ -574,3 +574,40 @@ describe("monitorStrip", () => {
     expect(html.split(step).length - 1).toBe(2);
   });
 });
+
+describe("fixFirstCard", () => {
+  const withFix = (priority: number) => {
+    const base = makeScanResult();
+    return makeScanResult({
+      breakdown: {
+        ...base.breakdown,
+        recommendations: [
+          {
+            priority,
+            protocol: "spf",
+            title: "Add an SPF record",
+            description: "d",
+            impact: "i",
+            guide: "/learn/spf",
+          },
+        ],
+      } as GradeBreakdown,
+    });
+  };
+
+  it("lists the fixes with their guide above the monitor prompt", () => {
+    for (const render of [renderReport, renderReportHeader]) {
+      const html = render(withFix(1));
+      const card = html.indexOf("What to fix first");
+      expect(card).toBeGreaterThan(-1);
+      expect(html.slice(card)).toContain('href="/learn/spf"');
+      expect(html.indexOf("Working on these?")).toBeGreaterThan(card);
+    }
+  });
+
+  it("stays out of the way when nothing holds the grade down", () => {
+    const html = renderReport(withFix(2));
+    expect(html).not.toContain("What to fix first");
+    expect(html).not.toContain("Working on these?");
+  });
+});

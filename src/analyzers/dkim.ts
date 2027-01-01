@@ -1,4 +1,5 @@
-import { queryTxt } from "../dns/client.js";
+import { queryNameStatus, queryTxt } from "../dns/client.js";
+import { DnsLookupError } from "../dns/errors.js";
 import type { ScanBudget } from "../dns/scan-budget.js";
 import { LEARN_ANCHORS, learnAnchorHref } from "../shared/learn-anchors.js";
 import { parseTags } from "../shared/parse-tags.js";
@@ -109,8 +110,26 @@ export async function analyzeDkim(
   }
 
   const validations: Validation[] = [];
+  let unlistedKeys = false;
+  let lookupError: DkimResult["lookup_error"];
 
-  if (foundCount > 0) {
+  if (foundCount === 0) {
+    try {
+      unlistedKeys = await hasUnlistedKeys(domain, budget);
+    } catch (err) {
+      if (!(err instanceof DnsLookupError)) throw err;
+      lookupError = { code: err.code, message: err.message };
+    }
+  }
+
+  if (unlistedKeys) {
+    validations.push({
+      status: "warn",
+      message:
+        "DKIM keys are published for this domain, but not at any common selector. Scan again with your selector to check the key itself",
+      learnAnchor: learnAnchorHref(LEARN_ANCHORS.dkimFindSelector),
+    });
+  } else if (foundCount > 0) {
     validations.push({
       status: "pass",
       message: `${foundCount} DKIM selector${foundCount > 1 ? "s" : ""} found`,
@@ -169,7 +188,38 @@ export async function analyzeDkim(
   const hasWarn = validations.some((v) => v.status === "warn");
   const status = hasFailure ? "fail" : hasWarn ? "warn" : "pass";
 
-  return { status, selectors, validations };
+  return {
+    status,
+    selectors,
+    ...(unlistedKeys && { unlisted_keys: true }),
+    ...(lookupError && { lookup_error: lookupError }),
+    validations,
+  };
+}
+
+// Selectors cannot be listed from DNS, but DNS does reveal whether any exist.
+// If _domainkey.<domain> exists without a record of its own, something is
+// published beneath it. Two cases stay unproven and return false: a legacy
+// DomainKeys policy record sitting on _domainkey itself, and nameservers that
+// say every name exists (Cloudflare with DNSSEC, among others). Made-up control
+// selectors catch the second. There are three because a domain split across two
+// DNS providers can give a different answer each time.
+const CONTROL_SELECTORS = [
+  "dmarcheck-control-1",
+  "dmarcheck-control-2",
+  "dmarcheck-control-3",
+];
+
+async function hasUnlistedKeys(
+  domain: string,
+  budget?: ScanBudget,
+): Promise<boolean> {
+  const [parent, ...controls] = await Promise.all(
+    ["", ...CONTROL_SELECTORS.map((selector) => `${selector}.`)].map((prefix) =>
+      queryNameStatus(`${prefix}_domainkey.${domain}`, budget),
+    ),
+  );
+  return parent.exists && !parent.hasAnswer && controls.every((c) => !c.exists);
 }
 
 async function probeSelector(
