@@ -5,6 +5,7 @@ import {
   type PortfolioStats,
   type TopFailure,
 } from "../shared/portfolio.js";
+import type { Recommendation } from "../shared/scoring.js";
 import type { WebhookFormat } from "../webhooks/formats/index.js";
 import {
   esc,
@@ -2350,6 +2351,51 @@ export function renderDashboardFixtureIndex(): string {
 <ul>${links}</ul></body></html>`;
 }
 
+export interface LatestCheck {
+  protocol: string;
+  status: "pass" | "warn" | "fail" | "info" | null;
+  summary: string;
+  record: string | null;
+}
+
+function renderLatestChecks(checks: LatestCheck[]): string {
+  const rows = checks
+    .map(
+      (check) => `<div class="drawer-protocol-card">
+  <div class="drawer-protocol-head" style="cursor:default">
+    <span class="snippet-dot status-${check.status ?? "info"}"></span>
+    <span class="drawer-protocol-name">${esc(check.protocol)}</span>
+    <span class="drawer-protocol-summary">${esc(check.status ?? "no data")} &middot; ${esc(check.summary)}</span>
+  </div>
+  ${check.record ? `<div class="drawer-protocol-detail"><div class="drawer-protocol-record">${esc(check.record)}</div></div>` : ""}
+</div>`,
+    )
+    .join("");
+  return `<div class="section-card">
+  <h2>Latest check</h2>
+  <div class="drawer-protocol-list">${rows}</div>
+</div>`;
+}
+
+function renderDomainFixes(recommendations: Recommendation[]): string {
+  const rows = recommendations
+    .map(
+      (rec) => `<div class="drawer-rec-row">
+  <div class="drawer-rec-priority drawer-rec-p${rec.priority}">P${rec.priority}</div>
+  <div class="drawer-rec-body">
+    <div class="drawer-rec-title">${esc(rec.title)}</div>
+    <div class="drawer-rec-impact">${esc(rec.description)}</div>
+    <div class="drawer-rec-impact">${esc(rec.impact)}</div>
+  </div>
+</div>`,
+    )
+    .join("");
+  return `<div class="section-card">
+  <h2>How to improve</h2>
+  <div class="drawer-rec-list">${rows}</div>
+</div>`;
+}
+
 export function renderDomainDetailPage({
   email,
   domain,
@@ -2358,6 +2404,8 @@ export function renderDomainDetailPage({
   isFree,
   scanFrequency,
   scanHistory,
+  latestChecks = [],
+  recommendations = [],
   dkimNoSelectorsFound,
   selectorSaved,
 }: {
@@ -2368,6 +2416,9 @@ export function renderDomainDetailPage({
   isFree: boolean;
   scanFrequency: string;
   scanHistory: ScanHistoryEntry[];
+  // Alert emails link here, so the page has to show what failed and the fix.
+  latestChecks?: LatestCheck[];
+  recommendations?: Recommendation[];
   // When true, the latest scan found no DKIM selectors — link to the
   // inbound-email detection flow instead (issue #867).
   dkimNoSelectorsFound?: boolean;
@@ -2417,6 +2468,8 @@ ${dkimHint}
     <button type="submit" class="btn btn-danger" aria-label="Delete domain ${esc(domain)}" data-loading-text="Deleting...">Delete</button>
   </form>
 </div>
+${latestChecks.length > 0 ? renderLatestChecks(latestChecks) : ""}
+${recommendations.length > 0 ? renderDomainFixes(recommendations) : ""}
 <div class="section-card">
   <h2>Grade History</h2>
   ${historySection}

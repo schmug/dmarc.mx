@@ -131,6 +131,11 @@ agentDiscoveryRoutes.post("/mcp", async (c) => {
   });
 });
 
+// No server-initiated stream or sessions: the transport requires 405, not 404.
+agentDiscoveryRoutes.on(["GET", "DELETE"], "/mcp", (c) =>
+  c.body(null, 405, { Allow: "POST" }),
+);
+
 // SEP-1649 MCP server card — minimal shape, served before the RFC finalises.
 agentDiscoveryRoutes.get("/.well-known/mcp/server-card.json", (c) => {
   return c.body(MCP_SERVER_CARD, 200, {

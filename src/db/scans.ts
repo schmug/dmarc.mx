@@ -17,6 +17,21 @@ export interface RecordScanInput {
   scannedAt?: number;
 }
 
+// A saved scan is about 6 KB and nothing deletes them. An API client polling at
+// the Pro limit could otherwise fill the 10 GB database within weeks.
+const API_SAVE_INTERVAL_SEC = 60 * 60;
+
+// True when an API scan adds nothing to save: this domain was saved within the
+// last hour with the same grade.
+export function isRepeatApiScan(
+  domain: { last_scanned_at: number | null; last_grade: string | null },
+  grade: string,
+): boolean {
+  if (!domain.last_scanned_at || domain.last_grade !== grade) return false;
+  const now = Math.floor(Date.now() / 1000);
+  return now - domain.last_scanned_at < API_SAVE_INTERVAL_SEC;
+}
+
 // Writes one scan_history row and updates the owning domain's last_grade /
 // last_scanned_at in a single D1 batch. Batch is atomic at the D1 layer, so
 // the history row and the domain summary stay in sync even if the request is
