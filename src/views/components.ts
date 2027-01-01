@@ -83,7 +83,7 @@ export function monitorNextStep(domain: string): string {
 // Compact prompt near the grade: the full monitor card sits below every
 // protocol section, where most visitors never scroll.
 export function monitorStrip(domain: string): string {
-  return `<p class="monitor-strip">Records drift when vendors or admins change things. <a href="${esc(monitorLoginUrl(domain))}">Monitor ${esc(domain)}</a> and I'll email you when this grade changes &mdash; free, no card. ${monitorNextStep(domain)}</p>`;
+  return `<p class="monitor-strip">Records drift when vendors or admins change things. <a href="${esc(monitorLoginUrl(domain))}">Monitor ${esc(domain)}</a> and I'll email you if this grade drops &mdash; free, no card. ${monitorNextStep(domain)}</p>`;
 }
 
 export function monitorSnapshotCard(result: ScanResult): string {
@@ -124,7 +124,7 @@ export function monitorSnapshotCard(result: ScanResult): string {
   return `<section class="monitor-card" aria-labelledby="monitor-card-title">
   <div class="monitor-snap">
     <div class="monitor-eyebrow">Snapshot &middot; ${esc(stamp)}</div>
-    <div id="monitor-card-title" class="monitor-snap-heading">We'd tell you if any of this changed:</div>
+    <div id="monitor-card-title" class="monitor-snap-heading">I'd email you if any of this got worse:</div>
     <div class="snap-list">
       ${row(dmarcOk, "DMARC policy", dmarcValue)}
       ${row(spfOk, "SPF", spfValue)}
@@ -134,7 +134,7 @@ export function monitorSnapshotCard(result: ScanResult): string {
   </div>
   <div class="monitor-divider" aria-hidden="true"></div>
   <div class="monitor-pitch">
-    <p class="monitor-pitch-lede">Monitor <strong>${esc(domain)}</strong> and I'll re-run this check every week, or nightly on Pro. You'll get an email the moment anything drifts.</p>
+    <p class="monitor-pitch-lede">Monitor <strong>${esc(domain)}</strong> and I'll re-run this check every week, or nightly on Pro. If the grade drops or a check gets worse, you'll get an email.</p>
     <div class="monitor-cta-row">
       <a href="${esc(nextUrl)}" class="monitor-cta">Start monitoring</a>
       <span class="monitor-cta-meta">free &middot; no card &middot; MIT open source</span>
