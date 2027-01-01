@@ -11,7 +11,6 @@ export async function analyzeSpf(
 ): Promise<SpfResult> {
   const ctx: ResolutionContext = {
     lookups: 0,
-    visited: new Set(),
     hasCycle: false,
     voidLookups: 0,
     multipleRootRecords: false,
@@ -22,7 +21,7 @@ export async function analyzeSpf(
 
   let tree: SpfIncludeNode | null;
   try {
-    tree = await resolveSpfTree(domain, ctx, 0, budget);
+    tree = await resolveSpfTree(domain, ctx, [], budget);
   } catch (err) {
     if (err instanceof DnsLookupError) {
       return {
@@ -269,7 +268,6 @@ function allQualifier(allMech: string): "-" | "~" | "?" | "+" {
 
 interface ResolutionContext {
   lookups: number;
-  visited: Set<string>;
   hasCycle: boolean;
   // RFC 7208 §4.6.4: lookups that return NXDOMAIN/NODATA ("void lookups") are
   // capped at 2. We can only observe voids for include:/redirect= targets,
@@ -292,21 +290,25 @@ interface ResolutionContext {
 
 const MAX_VOID_LOOKUPS = 2;
 
+// `ancestors` is the include chain that led here. Only a record that includes
+// one of its own ancestors loops. The same record reached twice through
+// different branches is legal, and each visit counts toward the lookup limit.
 async function resolveSpfTree(
   domain: string,
   ctx: ResolutionContext,
-  depth: number,
+  ancestors: string[],
   budget?: ScanBudget,
 ): Promise<SpfIncludeNode | null> {
+  const depth = ancestors.length;
   if (depth > 10) return null; // Prevent infinite recursion
   if (ctx.lookups > MAX_LOOKUPS) return null; // Prevent excessive DNS queries
 
   const normalizedDomain = domain.toLowerCase();
-  if (ctx.visited.has(normalizedDomain)) {
+  if (ancestors.includes(normalizedDomain)) {
     ctx.hasCycle = true;
     return null;
   }
-  ctx.visited.add(normalizedDomain);
+  const path = [...ancestors, normalizedDomain];
 
   const txt = await queryTxt(domain, budget);
   if (!txt) {
@@ -386,7 +388,7 @@ async function resolveSpfTree(
       ? []
       : await Promise.allSettled(
           includeTargets.map((target) =>
-            resolveSpfTree(target, ctx, depth + 1, budget),
+            resolveSpfTree(target, ctx, path, budget),
           ),
         );
 
@@ -398,7 +400,7 @@ async function resolveSpfTree(
 
   // Handle redirect (processed after all mechanisms)
   if (redirect && ctx.lookups <= MAX_LOOKUPS) {
-    const redirectNode = await resolveSpfTree(redirect, ctx, depth + 1, budget);
+    const redirectNode = await resolveSpfTree(redirect, ctx, path, budget);
     if (redirectNode) {
       includes.push(redirectNode);
     }

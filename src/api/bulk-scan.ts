@@ -1,11 +1,12 @@
 import {
   countDomainsByUser,
   createDomainUnderCap,
+  type Domain,
   findExistingDomainsForUser,
   getDomainByUserAndName,
   queueDomainsForRescan,
 } from "../db/domains.js";
-import { recordScan } from "../db/scans.js";
+import { isRepeatApiScan, recordScan } from "../db/scans.js";
 import { scan } from "../orchestrator.js";
 import { normalizeDomain } from "../shared/domain.js";
 import { PRO_WATCHLIST_CAP } from "../shared/limits.js";
@@ -64,6 +65,9 @@ export interface ProcessBulkScanInput {
   // consume slots. Defaults to PRO_WATCHLIST_CAP because both bulk callers
   // are Pro-only.
   watchlistCap?: number;
+  // Set by the API route, which can be polled. The dashboard form saves every
+  // scan so a manual re-check always shows.
+  skipRepeatSaves?: boolean;
 }
 
 export interface BulkCapExceededError {
@@ -167,7 +171,14 @@ export async function processBulkScan(
     const batch = inBand.slice(i, i + batchSize);
     const outcomes = await Promise.allSettled(
       batch.map((domain) =>
-        scanOne(input.db, input.userId, domain, cap, scanFn),
+        scanOne(
+          input.db,
+          input.userId,
+          domain,
+          cap,
+          scanFn,
+          input.skipRepeatSaves ?? false,
+        ),
       ),
     );
     for (let j = 0; j < outcomes.length; j++) {
@@ -270,15 +281,18 @@ async function scanOne(
   domain: string,
   cap: number,
   scanFn: (domain: string) => Promise<ScanLike>,
+  skipRepeatSaves: boolean,
 ): Promise<BulkResultEntry> {
   const owned = await ensureDomainRow(db, userId, domain, cap);
   const result = await scanFn(domain);
-  await recordScan(db, {
-    domainId: owned.id,
-    grade: result.grade,
-    scoreFactors: result.breakdown.factors,
-    protocolResults: result.protocols,
-  });
+  if (!skipRepeatSaves || !isRepeatApiScan(owned, result.grade)) {
+    await recordScan(db, {
+      domainId: owned.id,
+      grade: result.grade,
+      scoreFactors: result.breakdown.factors,
+      protocolResults: result.protocols,
+    });
+  }
   return { domain, status: "scanned", grade: result.grade };
 }
 
@@ -292,9 +306,9 @@ async function ensureDomainRow(
   userId: string,
   domain: string,
   cap: number,
-): Promise<{ id: number }> {
+): Promise<Domain> {
   const existing = await getDomainByUserAndName(db, userId, domain);
-  if (existing) return { id: existing.id };
+  if (existing) return existing;
   const inserted = await createDomainUnderCap(
     db,
     { userId, domain, isFree: false },
@@ -307,5 +321,5 @@ async function ensureDomainRow(
   if (!created) {
     throw new Error("Domain row missing after insert");
   }
-  return { id: created.id };
+  return created;
 }

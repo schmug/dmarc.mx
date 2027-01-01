@@ -9,7 +9,7 @@ import type { RateLimiterDO } from "../../src/rate-limit-do.js";
 import { FakeKV } from "../helpers/fake-kv.js";
 
 // Runs inside the real Cloudflare Workers runtime via
-// `@cloudflare/vitest-pool-workers`, the only place the `RATE_LIMITER`
+// `@cloudflare/vitest-plugin`, the only place the `RATE_LIMITER`
 // Durable Object binding exists. Complete fix for #618: the prior KV
 // read-modify-write on the per-identity live-token index was a TOCTOU — a
 // concurrent burst under one identity could each read a pre-insert count
