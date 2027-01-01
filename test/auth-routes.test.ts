@@ -517,3 +517,69 @@ describe("auth/routes callback links an existing account by email", () => {
     expect(res.headers.get("Set-Cookie")).toContain("session=");
   });
 });
+
+describe("auth/routes logout ends the WorkOS session", () => {
+  const env = {
+    ...ENV,
+    WORKOS_CLIENT_SECRET: "x",
+    WORKOS_API_KEY: "sk_test",
+    DB: {
+      prepare: () => ({
+        bind: () => ({
+          first: async () => ({
+            id: "user_1",
+            email: "a@example.com",
+            workos_user_id: "user_1",
+          }),
+        }),
+      }),
+    } as unknown as D1Database,
+  };
+
+  async function signInThenLogOut(revokeStatus: number) {
+    const claims = btoa(JSON.stringify({ sid: "session_1" }));
+    const fetchMock = vi.fn(async (url: string, _init: RequestInit) =>
+      url.endsWith("/sessions/revoke")
+        ? new Response(null, { status: revokeStatus })
+        : new Response(
+            JSON.stringify({
+              user: { id: "user_1", email: "a@example.com" },
+              access_token: `e30.${claims}.sig`,
+            }),
+          ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const app = createTestApp();
+    const signedIn = await app.request(
+      "/auth/callback?code=c&state=s",
+      { headers: { Cookie: "oauth_state=s" } },
+      env,
+    );
+    const session = signedIn.headers.get("Set-Cookie")?.match(/session=[^;]+/);
+    const res = await app.request(
+      "http://localhost/auth/logout",
+      {
+        method: "POST",
+        headers: { Origin: "http://localhost", Cookie: session?.[0] ?? "" },
+      },
+      env,
+    );
+    vi.unstubAllGlobals();
+    const revoke = fetchMock.mock.calls.find(([url]) =>
+      url.endsWith("/sessions/revoke"),
+    );
+    return { res, revokeBody: revoke?.[1].body };
+  }
+
+  it("revokes the session the user signed in with", async () => {
+    const { res, revokeBody } = await signInThenLogOut(200);
+    expect(revokeBody).toBe(JSON.stringify({ session_id: "session_1" }));
+    expect(res.headers.get("Set-Cookie")).toMatch(/session=;.*Max-Age=0/);
+  });
+
+  it("still logs out locally when WorkOS fails", async () => {
+    const { res } = await signInThenLogOut(500);
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Set-Cookie")).toMatch(/session=;.*Max-Age=0/);
+  });
+});

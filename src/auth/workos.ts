@@ -27,3 +27,24 @@ export async function deleteWorkosUser(
   if (res.ok || res.status === 404) return;
   throw new Error(`WorkOS user deletion failed: ${res.status}`);
 }
+
+// Ends the WorkOS session behind a login. Without this, the next visit to
+// /auth/login signs the browser straight back in with no prompt.
+export async function revokeWorkosSession(
+  apiKey: string,
+  sessionId: string,
+): Promise<void> {
+  const res = await fetch(
+    `${WORKOS_BASE_URL}/user_management/sessions/revoke`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ session_id: sessionId }),
+      signal: AbortSignal.timeout(3000),
+    },
+  );
+  if (!res.ok) throw new Error(`WorkOS session revoke failed: ${res.status}`);
+}

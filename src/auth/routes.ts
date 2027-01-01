@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/cloudflare";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { decodeJwt } from "jose";
 import { createDomain } from "../db/domains.js";
 import {
   createUser,
@@ -18,6 +19,7 @@ import {
   createSessionToken,
   validateSessionToken,
 } from "./session.js";
+import { revokeWorkosSession } from "./workos.js";
 
 export const authRoutes = new Hono();
 
@@ -29,6 +31,17 @@ const MONITOR_INTENT_COOKIE = "monitor_intent";
 // Covers a first-time sign-up: the form, the emailed code, and a detour to
 // the inbox. The previous 10 minutes stranded slower sign-ups at the callback.
 const AUTH_FLOW_MAX_AGE = 30 * 60;
+
+// The token comes straight from WorkOS over TLS, so it is read, not verified.
+function workosSessionId(accessToken: string | undefined): string | undefined {
+  if (!accessToken) return undefined;
+  try {
+    const { sid } = decodeJwt(accessToken);
+    return typeof sid === "string" ? sid : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function monitorIntentFrom(prompt: string | undefined): string | null {
   if (!prompt?.startsWith("monitor:")) return null;
@@ -128,6 +141,7 @@ authRoutes.get("/callback", async (c) => {
 
   const data = (await tokenRes.json()) as {
     user: { id: string; email: string; email_verified?: boolean };
+    access_token?: string;
   };
   const { id, email } = data.user;
   const emailVerified = data.user.email_verified === true;
@@ -225,7 +239,11 @@ authRoutes.get("/callback", async (c) => {
 
   // Create session
   const token = await createSessionToken(
-    { sub: user.id, email: user.email },
+    {
+      sub: user.id,
+      email: user.email,
+      sid: workosSessionId(data.access_token),
+    },
     env.SESSION_SECRET,
   );
 
@@ -251,4 +269,19 @@ authRoutes.get("/callback", async (c) => {
 
 authRoutes.get("/logout", (c) => c.text("Method Not Allowed", 405));
 
-authRoutes.post("/logout", (c) => clearSessionAndRedirect(c));
+authRoutes.post("/logout", async (c) => {
+  const env = c.env as { SESSION_SECRET: string; WORKOS_API_KEY?: string };
+  const token = getCookie(c, "session");
+  const session = token
+    ? await validateSessionToken(token, env.SESSION_SECRET)
+    : null;
+  if (session?.sid && env.WORKOS_API_KEY) {
+    try {
+      await revokeWorkosSession(env.WORKOS_API_KEY, session.sid);
+    } catch (err) {
+      // The local session still ends; WorkOS being down must not block logout.
+      Sentry.captureException(err);
+    }
+  }
+  return clearSessionAndRedirect(c);
+});
