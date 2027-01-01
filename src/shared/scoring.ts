@@ -158,6 +158,9 @@ function resolveScoring(
   const pct = parseDmarcPct(dmarc.tags?.pct);
   const hasSpf = spf.status !== "fail";
   const hasDkim = dkim.status !== "fail";
+  const dkimPhrase = dkim.unlisted_keys
+    ? "DKIM published (key not checked)"
+    : "DKIM passing";
   const hasBimi = bimi.record !== null;
   const hasMtaSts = mta_sts.status === "pass";
 
@@ -173,12 +176,14 @@ function resolveScoring(
 
   // D tier: missing SPF or DKIM
   if (!hasSpf || !hasDkim) {
-    const missing =
-      !hasSpf && !hasDkim ? "SPF and DKIM are" : !hasSpf ? "SPF is" : "DKIM is";
+    const problems = [
+      !hasSpf && (spf.record ? "SPF fails validation" : "SPF is missing"),
+      !hasDkim && "no DKIM key was found",
+    ].filter(Boolean);
     return {
       grade: "D",
       tier: "D",
-      tierReason: `p=${dmarcPolicy} but ${missing} missing`,
+      tierReason: `p=${dmarcPolicy} but ${problems.join(" and ")}`,
       modifier: 0,
       modifierLabel: "",
       factors: [],
@@ -200,7 +205,7 @@ function resolveScoring(
     return {
       grade: applyModifier("C", modifier),
       tier: "C",
-      tierReason: `p=${dmarcPolicy}${pctNote} with SPF and DKIM passing`,
+      tierReason: `p=${dmarcPolicy}${pctNote} with SPF and ${dkimPhrase}`,
       modifier,
       modifierLabel: modifierToLabel(modifier),
       factors,
@@ -212,9 +217,11 @@ function resolveScoring(
     const spfStrong = spf.lookups_used <= spf.lookup_limit;
     const hasExtras = hasBimi || hasMtaSts;
 
-    // A+ tier: strong SPF + both BIMI and MTA-STS (enforcing)
+    // A+ tier: strong SPF + both BIMI and MTA-STS (enforcing). A DKIM key I
+    // could not read is not enough for the top tier.
     if (
       spfStrong &&
+      !dkim.unlisted_keys &&
       (!config.requireBimiForAPlus || hasBimi) &&
       (!config.requireMtaStsForAPlus ||
         (hasMtaSts && mta_sts.policy?.mode !== "testing"))
@@ -249,7 +256,7 @@ function resolveScoring(
         grade: applyModifier("A", modifier),
         tier: "A",
         tierReason:
-          "p=reject with strong SPF, DKIM, and " +
+          `p=reject with strong SPF, DKIM${dkim.unlisted_keys ? " published (key not checked)" : ""}, and ` +
           (hasBimi ? "BIMI" : "MTA-STS"),
         modifier,
         modifierLabel: modifierToLabel(modifier),
@@ -282,7 +289,7 @@ function resolveScoring(
     return {
       grade: applyModifier("B", modifier),
       tier: "B",
-      tierReason: "p=reject with SPF and DKIM passing",
+      tierReason: `p=reject with SPF and ${dkimPhrase}`,
       modifier,
       modifierLabel: modifierToLabel(modifier),
       factors,
@@ -483,8 +490,10 @@ function buildProtocolSummaries(
       status: dkim.status,
       summary:
         dkim.status === "fail"
-          ? "Not configured"
-          : `${dkimFoundCount} selector${dkimFoundCount !== 1 ? "s" : ""}`,
+          ? "Not found"
+          : dkim.unlisted_keys
+            ? "Published, selector unknown"
+            : `${dkimFoundCount} selector${dkimFoundCount !== 1 ? "s" : ""}`,
     },
     bimi: {
       status: bimi.status,
@@ -580,7 +589,7 @@ function generateRecommendations(
         protocol: "dkim",
         title: "Set up DKIM signing",
         description:
-          "DKIM cryptographically signs outgoing mail, proving it hasn't been tampered with.",
+          "DKIM cryptographically signs outgoing mail, proving it hasn't been tampered with. If your mail is already signed, scan again with your selector.",
         impact:
           dmarcPolicy === "reject"
             ? "Would raise grade to B tier"
@@ -716,7 +725,11 @@ function generateRecommendations(
   }
 
   // DKIM rotation
-  if (hasDkim && foundSelectorCount < config.dkimRotationSelectorCount) {
+  if (
+    hasDkim &&
+    !dkim.unlisted_keys &&
+    foundSelectorCount < config.dkimRotationSelectorCount
+  ) {
     recs.push({
       priority: 3,
       protocol: "dkim",

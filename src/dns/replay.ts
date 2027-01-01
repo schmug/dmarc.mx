@@ -78,6 +78,10 @@ export function dohKey(name: string, type: string): string {
   return `DOH ${type.toUpperCase()} ${name.toLowerCase()}`;
 }
 
+export function nameKey(name: string): string {
+  return `NAME ${name.toLowerCase()}`;
+}
+
 /** The DQS key is a secret and never part of a fixture key. */
 export function dnsblKey(reversedIp: string, zone: string): string {
   return `DNSBL ${reversedIp} ${zone.toLowerCase()}`;
