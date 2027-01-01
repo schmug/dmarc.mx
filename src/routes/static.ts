@@ -12,6 +12,7 @@ import {
 } from "../views/favicon.js";
 import { LEARN_MODIFIED } from "../views/learn.js";
 import { FIX_MODIFIED, FIX_PAGES } from "../views/learn-fixes.js";
+import { MSPS_MODIFIED } from "../views/msps.js";
 import { MX_MODIFIED } from "../views/mx.js";
 import { JS } from "../views/scripts.js";
 import { CSS } from "../views/styles.js";
@@ -195,6 +196,11 @@ const STATIC_SITEMAP_URLS: Array<{
     loc: "https://dmarc.mx/pricing",
     priority: "0.9",
     lastmod: OTHER_STATIC_LASTMOD,
+  },
+  {
+    loc: "https://dmarc.mx/for/msps",
+    priority: "0.8",
+    lastmod: MSPS_MODIFIED,
   },
   {
     loc: "https://dmarc.mx/scoring",
