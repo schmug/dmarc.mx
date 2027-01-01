@@ -33,7 +33,7 @@
   "dependencies": {
     "@sentry/cloudflare": "^11.29.0",
     "dns-packet": "^5.6.1",
-    "hono": "^4.13.28",
+    "hono": "^5.0.8",
     "jose": "^6.3.1"
   },
   "overrides": {
