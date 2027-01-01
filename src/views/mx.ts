@@ -6,6 +6,7 @@ import {
 } from "../data/mx-providers.js";
 import { esc, generateCreature } from "./components.js";
 import { page, SITE_ORIGIN } from "./html.js";
+import { learnCta } from "./learn.js";
 
 // /mx — hub + per-provider pages. Modelled on /learn for visual parity (same
 // .breakdown.learn CSS shell, same bd-card body cards) but the JSON-LD,
@@ -168,6 +169,7 @@ export function renderMxProviderPage(slug: string): string | null {
       ${hostnameList(provider.hostnameExamples)}
     </div>
   </div>
+  ${learnCta("Enter a domain to scan")}
   ${renderSectionsHtml(provider.sections)}
   ${scanLinks(provider.parentExamples)}
   <div class="bd-card">
