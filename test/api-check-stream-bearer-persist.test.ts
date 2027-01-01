@@ -119,6 +119,8 @@ interface FakeDomain {
   id: number;
   user_id: string;
   domain: string;
+  last_grade?: string;
+  last_scanned_at?: number;
 }
 
 let domainStore: FakeDomain[];
@@ -202,6 +204,22 @@ describe("GET /api/check/stream bearer persistence on cache hit", () => {
     await drainSSE(res);
     await Promise.allSettled(waitUntilTasks);
     expect(batchCalls).toBe(1);
+  });
+
+  it("does not save the same grade again within the hour", async () => {
+    domainStore = [
+      {
+        id: 42,
+        user_id: "user-1",
+        domain: "watched.example.com",
+        last_grade: "F",
+        last_scanned_at: Math.floor(Date.now() / 1000) - 60,
+      },
+    ];
+    const res = await fetchStream("watched.example.com");
+    await drainSSE(res);
+    await Promise.allSettled(waitUntilTasks);
+    expect(batchCalls).toBe(0);
   });
 
   it("does not record when the domain is not on the user's watchlist", async () => {

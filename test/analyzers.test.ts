@@ -537,6 +537,23 @@ describe("analyzeSpf", () => {
     expect(result.lookups_used).toBe(2);
   });
 
+  it("accepts the same include reached through two branches", async () => {
+    const records: Record<string, string> = {
+      "example.com":
+        "v=spf1 include:shared.example include:vendor.example -all",
+      "vendor.example": "v=spf1 include:shared.example -all",
+      "shared.example": "v=spf1 ip4:192.0.2.0/24 -all",
+    };
+    mockQueryTxt.mockImplementation(async (name: string) =>
+      records[name] ? { entries: [records[name]], raw: records[name] } : null,
+    );
+
+    const result = await analyzeSpf("example.com");
+    expect(result.status).toBe("pass");
+    // Receivers evaluate the shared record twice, so it counts twice.
+    expect(result.lookups_used).toBe(3);
+  });
+
   it("fails with permerror when multiple SPF records are published (RFC 7208 §4.5)", async () => {
     mockQueryTxt.mockResolvedValue({
       entries: [
