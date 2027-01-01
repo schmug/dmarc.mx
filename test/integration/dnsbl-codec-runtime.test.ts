@@ -2,7 +2,7 @@ import * as dnsPacket from "dns-packet";
 import { describe, expect, it } from "vitest";
 
 // This file runs inside the Cloudflare Workers runtime via
-// `@cloudflare/vitest-pool-workers`. #736 replaced queryDnsbl's hand-rolled
+// `@cloudflare/vitest-plugin`. #736 replaced queryDnsbl's hand-rolled
 // RFC 1035 wire-format encoder/decoder with the `dns-packet` library.
 // `dns-packet` is Buffer-based, which works only because `nodejs_compat` is
 // already on — the Node test pool can't verify that, since Node always has
