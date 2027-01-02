@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { cloudflareTest } from "@cloudflare/vitest-pool-workers";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
 // `src/rate-limit-do.ts` imports the `cloudflare:workers` virtual module for
@@ -21,7 +21,7 @@ const cloudflareWorkersShim = {
 // slipped past the mocked unit tests twice.
 //
 // `cloudflareTest()` is the idiomatic plugin form exported by
-// `@cloudflare/vitest-pool-workers`; it wires up vitest's pool runner,
+// `@cloudflare/vitest-plugin`; it wires up vitest's pool runner,
 // transforms vite config with the workerd module conditions, and inherits
 // compatibility flags / bindings from wrangler.toml.
 export default defineConfig({
